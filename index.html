@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1a56b0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="救急TL">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>救急活動タイムライン</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#1a1a1a,#f1f1f1);--sub:light-dark(#666,#a8a8a8);--line:light-dark(#d9d9d9,#3a3a3a);--main:#1a56b0;--deep:#123f82;--tx:#c62828;--tel:#b85500;--txbg:light-dark(#fdecea,#3a1d1b);--telbg:light-dark(#fff1e0,#3a2a12);--done:light-dark(#f2f2f2,#222)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid #f5b400;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--main);color:#fff;padding:12px 16px 10px;position:sticky;top:0;z-index:2}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;max-width:640px;margin:0 auto}
+h1{font-size:19px;margin:0;line-height:1.2}
+#clock{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.meta{display:flex;gap:8px;max-width:640px;margin:6px auto 0}
+.meta label{flex:1;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.meta input{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);border-radius:6px;padding:4px 8px;font-size:16px;color:#fff;min-height:38px}
+</style>
+<header>
+  <div class="top"><h1>救急活動タイムライン</h1><div id="clock">--:--:--</div></div>
+  <div class="meta">
+    <label>日付<input id="date" type="date"></label>
+    <label>事案番号・メモ<input id="no" type="text" autocomplete="off"></label>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button id="tab-rec" role="tab" data-v="rec">記録</button>
+    <button id="tab-view" role="tab" data-v="view">表</button>
+  </nav>
+</header>
+<style>
+.tabs{display:flex;gap:4px;max-width:640px;margin:8px auto -10px}
+.tabs button{flex:1;min-height:44px;border:0;border-radius:8px 8px 0 0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:16px}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--main)}
+body[data-v=rec] #view,body[data-v=view] #rec{display:none}
+body[data-v=view] .meta{display:none}
+#view{max-width:640px;margin:0 auto;padding:14px 8px 120px}
+.sheet{border:1px solid var(--line)}
+.sheet .tt{background:var(--main);color:#fff;font-weight:700;font-size:18px;padding:8px 12px}
+.sheet .inf{display:flex;flex-wrap:wrap;gap:4px 18px;padding:8px 12px;font-size:15px;border-bottom:1px solid var(--line)}
+.sheet .inf span{color:var(--sub);font-size:13px;margin-right:6px}
+#view{max-width:1100px}
+#gw{display:flex}
+.gl{flex:none;width:118px;border-right:1px solid var(--line)}
+.gs{flex:1;overflow-x:auto}
+.gc{position:relative}
+.lr,.cr{height:44px;border-bottom:1px solid var(--line)}
+.cr{position:relative}
+.lr{padding:2px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;font-size:12px;font-weight:700}
+.lr b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--main)}
+.lr b.na{font-size:13px;color:var(--sub);font-weight:400}
+.ax{height:76px!important}.tml{position:absolute;bottom:3px;width:16px;margin-left:-8px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
+.ev{height:132px!important;border-bottom:0!important}
+.evl{position:absolute;bottom:2px;width:16px;margin-left:-8px;writing-mode:vertical-rl;white-space:nowrap;font-size:12px;font-weight:700;line-height:16px;text-align:end}
+.tk{height:10px!important;border-bottom:0!important}
+.tk i{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px}
+.bd{height:42px!important}
+.seg span{display:block}
+.seg{position:absolute;top:3px;bottom:3px;color:#fff;font-size:10px;font-weight:700;padding:2px 3px;white-space:nowrap;overflow:hidden;line-height:13px;display:flex;flex-direction:column;justify-content:center;box-shadow:inset -1px 0 var(--bg);font-variant-numeric:tabular-nums}
+.ib{position:absolute;top:14px;height:16px;background:var(--main);border-radius:3px;min-width:4px}
+.ib.ec{background:var(--tx)}
+.ib span{position:absolute;left:100%;top:-1px;padding-left:5px;white-space:nowrap;font-size:12px;font-weight:700;line-height:18px;color:var(--ink)}
+#gw .empty{padding:24px 12px;margin:0;width:100%}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.sum div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.sum span{font-size:12px;color:var(--sub)}
+</style>
+<section id="view" role="tabpanel">
+  <div class="sheet">
+    <div class="tt">救急活動タイムライン</div>
+    <div class="inf"><div><span>日付</span><b id="vDate"></b></div><div><span>事案番号</span><b id="vNo"></b></div></div>
+    <div id="gw"></div>
+  </div>
+  <p class="lg" style="margin-top:8px">イベント名の色：<i style="background:var(--main)"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話　帯：区間名と所要時間（分:秒）</p>
+  <div class="sum" id="sum"></div>
+</section>
+
+<style>
+main{max-width:640px;margin:0 auto;padding:10px 8px 120px}
+h2{font-size:14px;color:var(--sub);margin:14px 4px 6px;font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#grid button{min-height:52px;border:0;border-radius:8px;background:var(--main);color:#fff;font-weight:700;font-size:14px;line-height:1.2;padding:4px;position:relative}
+#grid button.tx{background:var(--tx)}
+#grid button.tel{background:var(--tel)}
+.lg{font-size:13px;color:var(--sub);margin:0 4px 6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:0}
+#grid button.later{background:transparent;color:var(--main);border:2px dashed var(--main)}
+#grid button.later.tx{color:var(--tx);border-color:var(--tx)}
+#grid button.done{background:var(--done);color:var(--sub);font-weight:500}
+#grid button.done.tx{box-shadow:inset 5px 0 var(--tx)}#grid button.done.tel{box-shadow:inset 5px 0 var(--tel)}#grid button.done:not(.tx):not(.tel){box-shadow:inset 5px 0 var(--main)}
+#grid small{display:block;font-size:11px;font-weight:500;opacity:.85}
+table{width:100%;border-collapse:collapse}
+th{background:var(--main);color:#fff;font-size:13px;font-weight:600;padding:6px 4px;text-align:left}
+td{border-bottom:1px solid var(--line);padding:4px;vertical-align:middle}
+td.n{width:2em;color:var(--sub);font-size:13px;text-align:right;padding-right:6px}
+td.it{font-weight:600;font-size:15px;line-height:1.25}
+td.tm{width:7.4em}
+td.tm input{width:100%;border:1px solid var(--line);border-radius:6px;background:transparent;padding:8px 6px;font-size:16px;font-variant-numeric:tabular-nums;font-weight:700;min-height:44px}
+td.tm input.bad,td.tm input:placeholder-shown{border-color:var(--main)}
+td.el{width:4.8em;font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px;text-align:right}
+td.x{width:2.6em;text-align:right}
+td.x button{width:40px;height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--sub);font-size:18px}
+td.x button.arm{background:#f5b400;color:#000;border:0;font-size:12px;font-weight:700}
+tr.tx td{background:var(--txbg)}
+tr.tel td{background:var(--telbg)}
+.empty{color:var(--sub);text-align:center;padding:20px 4px}
+.note{font-size:13px;color:var(--sub);margin:10px 4px}
+</style>
+<main id="rec" role="tabpanel">
+  <h2>タップで現在時刻を記録</h2>
+  <p class="lg"><i style="background:var(--main);margin-left:0"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話</p>
+  <div id="grid"></div>
+  <h2>タイムライン（時刻順）</h2>
+  <table>
+    <thead><tr><th>No</th><th>項目</th><th>時刻</th><th id="elh" style="text-align:right">通報から</th><th></th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与は押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+</main>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 8px calc(10px + env(safe-area-inset-bottom))}
+.bar div{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.bar button{flex:1;min-height:48px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600}
+.bar #xl{background:#1d6f42;color:#fff;border:0;flex:1.4}
+.bar #clr.arm{background:#f5b400;color:#000;border:0}
+#msg{max-width:640px;margin:0 auto 6px;font-size:13px;text-align:center;color:var(--sub);min-height:1.2em}
+</style>
+<div class="bar">
+  <div id="msg"></div>
+  <div>
+    <button id="undo">元に戻す</button>
+    <button id="xl">Excel出力</button>
+    <button id="clr">全消去</button>
+  </div>
+</div>
+
+<script>
+{
+const ITEMS=['発見','通報','指令','出場','現場到着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
+const MULTI=new Set(['除細動','アドレナリン投与']);
+const LATER=new Set(['発見','通報','指令','出場','ECPR開始']);
+const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ルーカス装着','ECPR開始']);
+const TEL=new Set(['1st CALL','2nd CALL']);
+const kind=n=>MED.has(n)?'tx':(TEL.has(n)?'tel':'');
+const K='ems-timeline-v2';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const nowStr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const sec=s=>{const p=s.split(':').map(Number);return p[0]*3600+p[1]*60+(p[2]||0)};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fresh=()=>({date:today(),no:'',rows:[],seq:1});
+let S=fresh(),hist=[],armed=-1,armT=0,clrArm=0;
+try{
+  const s=JSON.parse(localStorage.getItem(K));
+  if(s&&Array.isArray(s.rows))S=s;
+  else{const o=JSON.parse(localStorage.getItem('ems-timeline-v1'));
+    if(o&&Array.isArray(o.t)){const old=['発見','通報','指令','出場','現場到着','接触','CPR開始','AED装着','除細動','1st CALL','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
+      S={date:o.date||today(),no:o.no||'',rows:[],seq:1};o.t.forEach((t,i)=>{if(t&&old[i])S.rows.push({id:S.seq++,n:old[i],t})})}}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const push=()=>{hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()};
+const msg=t=>{$('msg').textContent=t};
+
+function parse(v){
+  v=v.trim();if(!v)return '';
+  let d;
+  if(/[:：]/.test(v)){const p=v.split(/[:：]/).map(x=>x.replace(/\D/g,''));if(p.length<2||!p[0]||!p[1])return null;d=[p[0],p[1],p[2]||'0']}
+  else{v=v.replace(/\D/g,'');
+    if(v.length===3||v.length===4)d=[v.slice(0,-2),v.slice(-2),'0'];
+    else if(v.length===5||v.length===6)d=[v.slice(0,-4),v.slice(-4,-2),v.slice(-2)];
+    else return null}
+  const[h,m,s]=d.map(Number);
+  if(isNaN(h+m+s)||h>23||m>59||s>59)return null;
+  return pad(h)+':'+pad(m)+':'+pad(s);
+}
+function base(){const f=n=>S.rows.find(r=>r.n===n&&r.t);return f('通報')||f('発見')||null}
+function rel(t){const b=base();if(!b)return sec(t);let d=sec(t)-sec(b.t);if(d<-6*3600)d+=86400;else if(d>18*3600)d-=86400;return d}
+function fmt(d){const neg=d<0;d=Math.abs(d);const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return (neg?'-':'+')+(h?h+':'+pad(m):m)+':'+pad(s)}
+function sorted(){
+  const ord=n=>ITEMS.indexOf(n);
+  const list=S.rows.slice().sort((a,b)=>{
+    if(a.t&&b.t){const d=rel(a.t)-rel(b.t);if(d)return d}
+    else if(a.t||b.t)return a.t?1:-1;
+    return ord(a.n)-ord(b.n)||a.id-b.id});
+  const cnt={};
+  return list.map(r=>{let label=r.n;if(MULTI.has(r.n)){cnt[r.n]=(cnt[r.n]||0)+1;label+=' '+cnt[r.n]+'回目'}
+    return{r,label,el:r.t&&base()?fmt(rel(r.t)):''}});
+}
+function render(){
+  $('elh').textContent=S.rows.some(r=>r.n==='通報'&&r.t)?'通報から':(S.rows.some(r=>r.n==='発見'&&r.t)?'発見から':'通報から');
+  $('grid').innerHTML=ITEMS.map(n=>{
+    const rs=S.rows.filter(r=>r.n===n);
+    let cls=kind(n),sub='';
+    if(LATER.has(n)){cls+=' later';sub=rs.length?(rs[0].t||'時刻未入力'):'手入力'}
+    else if(MULTI.has(n)){sub=rs.length?rs.length+'回':'複数回可'}
+    else if(rs.length){cls+=' done';sub=rs[0].t}
+    return '<button class="'+cls+'" data-n="'+n+'">'+n+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+  }).join('');
+  const L=sorted();
+  $('tb').innerHTML=L.length?L.map((x,i)=>'<tr class="'+kind(x.r.n)+'"><td class="n">'+(i+1)+'</td><td class="it">'+esc(x.label)+'</td><td class="tm"><input data-id="'+x.r.id+'" inputmode="numeric" value="'+esc(x.r.t)+'" placeholder="時刻入力" aria-label="'+esc(x.label)+'の時刻"></td><td class="el">'+x.el+'</td><td class="x"><button data-id="'+x.r.id+'" class="'+(armed===x.r.id?'arm':'')+'" aria-label="削除">'+(armed===x.r.id?'削除?':'×')+'</button></td></tr>').join('')
+    :'<tr><td colspan="5" class="empty">まだ記録はありません</td></tr>';
+  $('date').value=S.date||'';$('no').value=S.no||'';
+  renderView(L);
+}
+const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','現場到着':'#2f6cc8','接触':'#1a56b0','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
+const LIGHT=new Set(['発見','通報']);
+const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500'};
+const IV=[['指令','現場到着','指令→現着'],['現場到着','搬送開始','現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
+const SHORT={'現場到着':'現着','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
+const SN=n=>SHORT[n]||n;
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+const fmtD=d=>{d=Math.round(Math.abs(d));const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return h?h+'時間'+pad(m)+'分':m+'分'+pad(s)+'秒'};
+const fmtS=d=>{d=Math.round(Math.abs(d));return Math.floor(d/60)+':'+pad(d%60)};
+function model(L){
+  const cnt={};
+  const pts=L.filter(x=>x.r.t).map(x=>{let sh=x.r.n;if(MULTI.has(x.r.n)){cnt[x.r.n]=(cnt[x.r.n]||0)+1;sh+=CIRC[cnt[x.r.n]-1]||cnt[x.r.n]}return Object.assign({s:rel(x.r.t),sh},x)});
+  if(!pts.length)return null;
+  const ss=pts.map(p=>p.s),s0=Math.min(...ss),s1=Math.max(...ss);
+  const m0=Math.floor(s0/300)*5,m1=Math.max(m0+10,Math.floor(s1/300)*5+5);
+  const acts=pts.filter(p=>!kind(p.r.n));
+  const segs=acts.map((p,i)=>({n:p.r.n,to:i+1<acts.length?acts[i+1].r.n:'',a:p.s,b:i+1<acts.length?acts[i+1].s:p.s})).filter(q=>q.b>q.a);
+  const B=base()?sec(base().t):0;
+  const lab=m=>{const t=((B+m*60)%86400+86400)%86400;return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))};
+  const at=n=>{const p=pts.find(p=>p.r.n===n);return p?p.s:null};
+  const ivs=IV.map(([f,t,name])=>{const a=at(f),b=at(t);return{name,a,b,ok:a!==null&&b!==null&&b>=a,ec:t==='ECPR開始'}});
+  return{pts,m0,m1,segs,lab,ivs,step:(m1-m0)>90?10:5};
+}
+function drawChart(L){
+  const g=$('gw'),M=model(L);
+  if(!M){g.innerHTML='<p class="empty">時刻を記録するとグラフが表示されます</p>';return}
+  const LW=118,avail=(g.clientWidth||600)-LW-4,span=M.m1-M.m0;
+  const ppm=Math.max(16,avail/span),X=s=>(s/60-M.m0)*ppm;
+  let last=-99,ev='',tk='',ticks='';
+  M.pts.slice().sort((a,b)=>a.s-b.s).forEach(p=>{const x=X(p.s),px=Math.max(x,last+16);last=px;const c=KC[kind(p.r.n)];
+    ev+='<div class="evl" style="left:'+px+'px;color:'+c+'">'+esc(p.sh)+'</div>';
+    ticks+='<div class="tml" style="left:'+px+'px;color:'+c+'">'+esc(p.r.t)+'</div>';
+    tk+='<i style="left:'+x+'px;background:'+c+'"></i>'});
+  const W=Math.max(Math.floor(span*ppm),last+20);
+  const band=M.segs.map(q=>{const w=X(q.b)-X(q.a);return '<div class="seg" style="left:'+X(q.a)+'px;width:'+Math.max(2,w)+'px;background:'+(PH[q.n]||'#1a56b0')+(LIGHT.has(q.n)?';color:#0b1f44':'')+'">'+(w>=46?'<span>'+SN(q.n)+'→'+SN(q.to)+'</span>':'')+(w>=30?'<span>'+fmtS(q.b-q.a)+'</span>':'')+'</div>'}).join('');
+  const ls=['<div class="lr ax" style="justify-content:flex-end">時刻</div>','<div class="lr ev" style="justify-content:flex-end">イベント</div>','<div class="lr tk"></div>','<div class="lr bd">活動の流れ</div>'];
+  const rs=['<div class="cr ax">'+ticks+'</div>','<div class="cr ev">'+ev+'</div>','<div class="cr tk">'+tk+'</div>','<div class="cr bd">'+band+'</div>'];
+  M.ivs.forEach(v=>{
+    ls.push('<div class="lr">'+v.name+(v.ok?'<b>'+fmtD(v.b-v.a)+'</b>':'<b class="na">未記録</b>')+'</div>');
+    rs.push('<div class="cr">'+(v.ok?'<i class="ib'+(v.ec?' ec':'')+'" style="left:'+X(v.a)+'px;width:'+(X(v.b)-X(v.a))+'px"><span>'+fmtD(v.b-v.a)+'</span></i>':'')+'</div>');
+  });
+  g.innerHTML='<div class="gl">'+ls.join('')+'</div><div class="gs"><div class="gc" style="width:'+(W+90)+'px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px '+(M.step*ppm)+'px)">'+rs.join('')+'</div></div>';
+}
+function renderView(L){
+  $('vDate').textContent=S.date||'—';$('vNo').textContent=S.no||'—';
+  if(document.body.dataset.v==='view')drawChart(L);
+  const c=n=>S.rows.filter(r=>r.n===n).length;
+  $('sum').innerHTML=[['除細動',c('除細動')+'回'],['アドレナリン',c('アドレナリン投与')+'回'],['記録数',S.rows.length+'件']]
+    .map(([k,v])=>'<div><b>'+v+'</b><span>'+k+'</span></div>').join('');
+}
+addEventListener('resize',()=>{if(document.body.dataset.v==='view')drawChart(sorted())});
+function setView(v){
+  document.body.dataset.v=v;
+  $('tab-rec').setAttribute('aria-selected',v==='rec');$('tab-view').setAttribute('aria-selected',v==='view');
+  try{localStorage.setItem(K+'-tab',v)}catch(e){}
+  scrollTo(0,0);
+  if(v==='view')drawChart(sorted());
+}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+let tab0='rec';try{tab0=localStorage.getItem(K+'-tab')||'rec'}catch(e){}
+setView(tab0==='view'?'view':'rec');
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const n=b.dataset.n,ex=S.rows.find(r=>r.n===n);
+  if(LATER.has(n)){
+    if(!ex){push();S.rows.push({id:S.seq++,n,t:''});save();render()}
+    const id=(ex||S.rows.find(r=>r.n===n)).id,inp=document.querySelector('#tb input[data-id="'+id+'"]');
+    if(inp){inp.scrollIntoView({block:'center'});inp.focus()}
+    msg(n+'の時刻を入力してください');return;
+  }
+  if(ex&&!MULTI.has(n)){msg(n+'は記録済み（'+ex.t+'）。修正は表の時刻欄で');return}
+  push();const t=nowStr();S.rows.push({id:S.seq++,n,t});save();render();
+  msg(n+(MULTI.has(n)?' '+S.rows.filter(r=>r.n===n).length+'回目':'')+' '+t+' を記録');
+});
+$('tb').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const id=+b.dataset.id;
+  if(armed!==id){armed=id;clearTimeout(armT);armT=setTimeout(()=>{armed=-1;render()},3000);render();return}
+  clearTimeout(armT);armed=-1;push();S.rows=S.rows.filter(r=>r.id!==id);save();render();msg('行を削除しました（元に戻す可）');
+});
+$('tb').addEventListener('change',e=>{
+  const inp=e.target;if(inp.tagName!=='INPUT')return;
+  const r=S.rows.find(x=>x.id===+inp.dataset.id),v=parse(inp.value);if(!r)return;
+  if(v===null){inp.classList.add('bad');msg('時刻の形式が正しくありません（例：1423 / 14:23:05）');return}
+  push();r.t=v;save();render();msg(v?r.n+' を '+v+' に設定':r.n+' の時刻を空欄にしました');
+});
+$('date').addEventListener('change',e=>{push();S.date=e.target.value;save()});
+$('no').addEventListener('change',e=>{push();S.no=e.target.value;save()});
+$('undo').addEventListener('click',()=>{
+  if(!hist.length){msg('戻せる操作はありません');return}
+  S=JSON.parse(hist.pop());save();render();msg('1つ前に戻しました');
+});
+$('clr').addEventListener('click',()=>{
+  const b=$('clr');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に消去?';clrArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='全消去'},3000);return}
+  clearTimeout(clrArm);b.classList.remove('arm');b.textContent='全消去';
+  push();S=fresh();save();render();msg('全消去しました（元に戻す可）');
+});
+
+function tsv(){
+  return ['救急活動タイムライン','日付\t'+(S.date||'')+'\t事案番号\t'+(S.no||''),'',['No','項目','時刻',$('elh').textContent].join('\t')]
+    .concat(sorted().map((x,i)=>[i+1,x.label,x.r.t,x.el].join('\t'))).join('\n');
+}
+async function buildXlsx(){
+  const wb=new ExcelJS.Workbook();
+  xlChart(wb,sorted());
+  const ws=wb.addWorksheet('一覧',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1}});
+  const F='游ゴシック',red='FF1A56B0',FILL={tx:'FFFDECEA',tel:'FFFFF1E0'},gray='FFD9D9D9';
+  ws.columns=[{width:6},{width:22},{width:13},{width:13}];
+  ws.mergeCells('A1:D1');
+  ws.getCell('A1').value='救急活動タイムライン';
+  ws.getCell('A1').font={name:F,size:14,bold:true,color:{argb:'FFFFFFFF'}};
+  ws.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:red}};
+  ws.getCell('A1').alignment={vertical:'middle',indent:1};ws.getRow(1).height=28;
+  ws.getRow(2).values=['日付',S.date||'','事案番号',S.no||''];
+  ws.getRow(2).eachCell(c=>{c.font={name:F,size:11}});
+  ws.getCell('A2').font=ws.getCell('C2').font={name:F,size:10,color:{argb:'FF666666'}};
+  const hr=ws.getRow(4);hr.values=['No','項目','時刻',$('elh').textContent];hr.height=20;
+  hr.eachCell((c,col)=>{c.font={name:F,size:10,bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:red}};c.alignment={vertical:'middle',horizontal:col===1||col===4?'right':'left'}});
+  const bd={bottom:{style:'thin',color:{argb:gray}}};
+  sorted().forEach((x,i)=>{
+    const r=ws.getRow(5+i),v=x.r.t;
+    r.values=[i+1,x.label,v?sec(v)/86400:'',x.el];r.height=22;
+    for(let c=1;c<=4;c++){const cell=r.getCell(c);cell.border=bd;cell.font={name:F,size:11};cell.alignment={vertical:'middle'};
+      if(kind(x.r.n))cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:FILL[kind(x.r.n)]}}}
+    r.getCell(1).font={name:F,size:10,color:{argb:'FF666666'}};r.getCell(1).alignment={vertical:'middle',horizontal:'right'};
+    r.getCell(2).font={name:F,size:11,bold:true};
+    r.getCell(3).numFmt='hh:mm:ss';r.getCell(3).font={name:F,size:12,bold:true};r.getCell(3).alignment={vertical:'middle',horizontal:'center'};
+    r.getCell(4).font={name:F,size:11,color:{argb:'FF666666'}};r.getCell(4).alignment={vertical:'middle',horizontal:'right'};
+  });
+  return wb.xlsx.writeBuffer();
+}
+function xlChart(wb,L){
+  const M=model(L),F='游ゴシック',W='FFFFFFFF',G='FF666666',LG='FFD9D9D9';
+  const argb=h=>'FF'+h.slice(1).toUpperCase();
+  const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+  const ws=wb.addWorksheet('帯グラフ',{pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:1},views:[{state:'frozen',xSplit:1,ySplit:0}]});
+  let span=M?M.m1-M.m0:10;
+  const RZ=2,C0=2,col=s=>C0+Math.min(span*RZ-1,Math.max(0,Math.floor((s/60-M.m0)*RZ)));
+  let ev=[],lastC=0;
+  if(M)M.pts.slice().sort((a,b)=>a.s-b.s).forEach(p=>{const c=Math.max(col(p.s),lastC+1);lastC=c;ev.push({c,p})});
+  const last=Math.max(C0+span*RZ-1,lastC);
+  ws.columns=[{width:30}].concat(Array.from({length:last-1},()=>({width:1.9})));
+  ws.mergeCells(1,1,1,last);
+  const t=ws.getCell(1,1);t.value='救急活動タイムライン';t.font={name:F,size:14,bold:true,color:{argb:W}};t.fill=fill('FF1A56B0');t.alignment={vertical:'middle',indent:1};ws.getRow(1).height=28;
+  ws.getCell(2,1).value='日付：'+(S.date||'')+'　事案番号：'+(S.no||'');ws.getCell(2,1).font={name:F,size:11};
+  if(!M){ws.getCell(4,1).value='記録なし';return}
+  const lab=(r,v,h)=>{const c=ws.getCell(r,1);c.value=v;c.font={name:F,size:10,bold:true};c.alignment={vertical:'middle',wrapText:true};if(h)ws.getRow(r).height=h};
+  lab(4,'時刻',58);ws.getCell(4,1).alignment={vertical:'bottom'};
+  ev.forEach(({c,p})=>{const cell=ws.getCell(4,c);cell.value=p.r.t;cell.font={name:F,size:8,bold:true,color:{argb:argb(KC[kind(p.r.n)])}};cell.alignment={textRotation:90,vertical:'bottom',horizontal:'center'}});
+  lab(5,'イベント',140);ws.getCell(5,1).alignment={vertical:'bottom'};
+  ev.forEach(({c,p})=>{const cell=ws.getCell(5,c);cell.value=p.sh;cell.font={name:F,size:8,bold:true,color:{argb:argb(KC[kind(p.r.n)])}};cell.alignment={textRotation:'vertical',vertical:'bottom',horizontal:'center'};
+    ws.getCell(6,col(p.s)).fill=fill(argb(KC[kind(p.r.n)]))});
+  ws.getRow(6).height=6;
+  lab(7,'活動の流れ',30);
+  M.segs.forEach(q=>{const a=col(q.a),b=Math.max(a,col(q.b)-1);for(let c=a;c<=b;c++)ws.getCell(7,c).fill=fill(argb(PH[q.n]||'#1a56b0'));
+    if(b-a>=4){const c=ws.getCell(7,a);c.value=SN(q.n)+'→'+SN(q.to)+' '+fmtS(q.b-q.a);c.font={name:F,size:8,bold:true,color:{argb:LIGHT.has(q.n)?'FF0B1F44':W}};c.alignment={vertical:'middle'}}});
+  M.ivs.forEach((v,i)=>{const r=8+i;lab(r,v.name+'　'+(v.ok?fmtD(v.b-v.a):'未記録'),24);
+    if(v.ok){const a=col(v.a),b=Math.max(a,col(v.b)-1);for(let c=a;c<=b;c++)ws.getCell(r,c).fill=fill(v.ec?'FFC62828':'FF1A56B0');
+      const tc=ws.getCell(r,b+1);if(b+1<=last){tc.value=fmtD(v.b-v.a);tc.font={name:F,size:9,bold:true};tc.alignment={vertical:'middle'}}}});
+  const end=8+M.ivs.length-1;
+  const c=n=>S.rows.filter(r=>r.n===n).length;
+  ws.getCell(end+2,1).value='除細動 '+c('除細動')+'回　アドレナリン '+c('アドレナリン投与')+'回';ws.getCell(end+2,1).font={name:F,size:10,bold:true};
+  for(let r=4;r<=end;r++)for(let cc=1;cc<=last;cc++){
+    if(r===5||r===6)continue;
+    const bd={bottom:{style:'thin',color:{argb:LG}}};
+    if(cc===C0||(cc>=C0&&(cc-C0)%(M.step*RZ)===0&&cc<C0+span*RZ))bd.left={style:'thin',color:{argb:LG}};
+    ws.getCell(r,cc).border=bd}
+}
+
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('xl').addEventListener('click',async()=>{
+  const name='救急タイムライン_'+(S.date||today()).replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'.xlsx';
+  if(!window.ExcelJS){copyFallback();return}
+  try{
+    msg('Excelを作成中…');
+    const buf=await buildXlsx();
+    const type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const file=new File([buf],name,{type});
+    if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});msg('「ファイルに保存」などを選んで保存してください')}
+      catch(e){if(e&&e.name==='AbortError')msg('保存をキャンセルしました');else throw e}
+      return;
+    }
+    const url=URL.createObjectURL(file),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    msg('Excelを保存しました（ダウンロードフォルダ）');
+  }catch(e){copyFallback()}
+});
+async function copyFallback(){
+  try{await navigator.clipboard.writeText(tsv());msg('ファイル保存できないため表をコピーしました。Excelに貼り付けできます')}
+  catch(e){msg('出力できませんでした')}
+}
+
+function tick(){$('clock').textContent=nowStr()}
+tick();setInterval(tick,1000);
+render();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<script src="exceljs.min.js"></script>
+</body>
+</html>
