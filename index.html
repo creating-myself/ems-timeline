@@ -131,6 +131,7 @@ tr.tel td{background:var(--telbg)}
     <tbody id="tb"></tbody>
   </table>
   <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+  <p class="note" id="ver"></p>
 </main>
 
 <style>
@@ -419,7 +420,9 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+const APP_VERSION='v3';
+$('ver').textContent='アプリの版：'+APP_VERSION;
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
 </script>
 <script src="exceljs.min.js"></script>
