@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>救急活動タイムライン</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#1a1a1a,#f1f1f1);--sub:light-dark(#666,#a8a8a8);--line:light-dark(#d9d9d9,#3a3a3a);--main:#1a56b0;--deep:#123f82;--tx:#c62828;--tel:#b85500;--txbg:light-dark(#fdecea,#3a1d1b);--telbg:light-dark(#fff1e0,#3a2a12);--done:light-dark(#f2f2f2,#222)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121212);--ink:light-dark(#1a1a1a,#f1f1f1);--sub:light-dark(#666,#a8a8a8);--line:light-dark(#d9d9d9,#3a3a3a);--main:#1a56b0;--deep:#123f82;--tx:#c62828;--tel:#b85500;--sym:#7b3fb5;--txbg:light-dark(#fdecea,#3a1d1b);--telbg:light-dark(#fff1e0,#3a2a12);--symbg:light-dark(#f3ebfb,#2e2140);--done:light-dark(#f2f2f2,#222)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;overflow-x:clip}
@@ -87,7 +87,7 @@ body[data-v=view] .meta{display:none}
     <div class="inf"><div><span>日付</span><b id="vDate"></b></div><div><span>事案番号</span><b id="vNo"></b></div></div>
     <div id="gw"></div>
   </div>
-  <p class="lg" style="margin-top:8px">イベント名の色：<i style="background:var(--main)"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話　帯：区間名と所要時間（分:秒）</p>
+  <p class="lg" style="margin-top:8px">イベント名の色：<i style="background:var(--main)"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話<i style="background:var(--sym)"></i>容態変化　帯：区間名と所要時間（分:秒）</p>
   <div class="sum" id="sum"></div>
 </section>
 
@@ -98,11 +98,12 @@ h2{font-size:14px;color:var(--sub);margin:14px 4px 6px;font-weight:600}
 #grid button{min-height:52px;border:0;border-radius:8px;background:var(--main);color:#fff;font-weight:700;font-size:14px;line-height:1.2;padding:4px;position:relative}
 #grid button.tx{background:var(--tx)}
 #grid button.tel{background:var(--tel)}
+#grid button.sym{background:var(--sym)}
 .lg{font-size:13px;color:var(--sub);margin:0 4px 6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:0}
 #grid button.later{background:transparent;color:var(--main);border:2px dashed var(--main)}
 #grid button.later.tx{color:var(--tx);border-color:var(--tx)}
 #grid button.done{background:var(--done);color:var(--sub);font-weight:500}
-#grid button.done.tx{box-shadow:inset 5px 0 var(--tx)}#grid button.done.tel{box-shadow:inset 5px 0 var(--tel)}#grid button.done:not(.tx):not(.tel){box-shadow:inset 5px 0 var(--main)}
+#grid button.done.tx{box-shadow:inset 5px 0 var(--tx)}#grid button.done.tel{box-shadow:inset 5px 0 var(--tel)}#grid button.done.sym{box-shadow:inset 5px 0 var(--sym)}#grid button.done:not(.tx):not(.tel):not(.sym){box-shadow:inset 5px 0 var(--main)}
 #grid small{display:block;font-size:11px;font-weight:500;opacity:.85}
 table{width:100%;border-collapse:collapse}
 th{background:var(--main);color:#fff;font-size:13px;font-weight:600;padding:6px 4px;text-align:left}
@@ -118,19 +119,20 @@ td.x button{width:40px;height:44px;border:1px solid var(--line);border-radius:8p
 td.x button.arm{background:#f5b400;color:#000;border:0;font-size:12px;font-weight:700}
 tr.tx td{background:var(--txbg)}
 tr.tel td{background:var(--telbg)}
+tr.sym td{background:var(--symbg)}
 .empty{color:var(--sub);text-align:center;padding:20px 4px}
 .note{font-size:13px;color:var(--sub);margin:10px 4px}
 </style>
 <main id="rec" role="tabpanel">
   <h2>タップで現在時刻を記録</h2>
-  <p class="lg"><i style="background:var(--main);margin-left:0"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話</p>
+  <p class="lg"><i style="background:var(--main);margin-left:0"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話<i style="background:var(--sym)"></i>容態変化</p>
   <div id="grid"></div>
   <h2>タイムライン（時刻順）</h2>
   <table>
     <thead><tr><th>No</th><th>項目</th><th>時刻</th><th id="elh" style="text-align:right">通報から</th><th></th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与・CPA・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
   <p class="note" id="ver"></p>
 </main>
 
@@ -153,12 +155,13 @@ tr.tel td{background:var(--telbg)}
 
 <script>
 {
-const ITEMS=['発見','通報','指令','出場','消防隊現着','救急隊現着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','ROSC','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
-const MULTI=new Set(['除細動','アドレナリン投与','ROSC']);
+const ITEMS=['発見','通報','指令','出場','消防隊現着','救急隊現着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始','CPA','ROSC'];
+const MULTI=new Set(['除細動','アドレナリン投与','CPA','ROSC']);
 const LATER=new Set(['発見','通報','指令','出場','ECPR開始']);
-const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ROSC','ルーカス装着','ECPR開始']);
+const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ルーカス装着','ECPR開始']);
 const TEL=new Set(['1st CALL','2nd CALL']);
-const kind=n=>MED.has(n)?'tx':(TEL.has(n)?'tel':'');
+const SYM=new Set(['CPA','ROSC']);
+const kind=n=>MED.has(n)?'tx':(TEL.has(n)?'tel':(SYM.has(n)?'sym':''));
 const K='ems-timeline-v2';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -223,7 +226,7 @@ function render(){
 }
 const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','接触':'#1a56b0','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
-const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500'};
+const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500',sym:'#7b3fb5'};
 const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
 const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
 const SN=n=>SHORT[n]||n;
@@ -329,7 +332,7 @@ async function buildXlsx(){
   const wb=new ExcelJS.Workbook();
   xlChart(wb,sorted());
   const ws=wb.addWorksheet('一覧',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:1}});
-  const F='游ゴシック',red='FF1A56B0',FILL={tx:'FFFDECEA',tel:'FFFFF1E0'},gray='FFD9D9D9';
+  const F='游ゴシック',red='FF1A56B0',FILL={tx:'FFFDECEA',tel:'FFFFF1E0',sym:'FFF3EBFB'},gray='FFD9D9D9';
   ws.columns=[{width:6},{width:22},{width:13},{width:13}];
   ws.mergeCells('A1:D1');
   ws.getCell('A1').value='救急活動タイムライン';
@@ -420,7 +423,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v3';
+const APP_VERSION='v5';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
