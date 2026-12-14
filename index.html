@@ -59,9 +59,9 @@ body[data-v=view] .meta{display:none}
 .gl{flex:none;width:118px;border-right:1px solid var(--line)}
 .gs{flex:1;overflow-x:auto}
 .gc{position:relative}
-.lr,.cr{height:44px;border-bottom:1px solid var(--line)}
+.lr,.cr{height:58px;border-bottom:1px solid var(--line)}
 .cr{position:relative}
-.lr{padding:2px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.25;font-size:12px;font-weight:700}
+.lr{padding:2px 6px;display:flex;flex-direction:column;justify-content:center;line-height:1.2;font-size:11px;font-weight:700}
 .lr b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--main)}
 .lr b.na{font-size:13px;color:var(--sub);font-weight:400}
 .ax{height:76px!important}.tml{position:absolute;bottom:3px;width:16px;margin-left:-8px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:700;line-height:16px;font-variant-numeric:tabular-nums}
@@ -72,11 +72,11 @@ body[data-v=view] .meta{display:none}
 .bd{height:42px!important}
 .seg span{display:block}
 .seg{position:absolute;top:3px;bottom:3px;color:#fff;font-size:10px;font-weight:700;padding:2px 3px;white-space:nowrap;overflow:hidden;line-height:13px;display:flex;flex-direction:column;justify-content:center;box-shadow:inset -1px 0 var(--bg);font-variant-numeric:tabular-nums}
-.ib{position:absolute;top:14px;height:16px;background:var(--main);border-radius:3px;min-width:4px}
+.ib{position:absolute;top:21px;height:16px;background:var(--main);border-radius:3px;min-width:4px}
 .ib.ec{background:var(--tx)}
 .ib span{position:absolute;left:100%;top:-1px;padding-left:5px;white-space:nowrap;font-size:12px;font-weight:700;line-height:18px;color:var(--ink)}
 #gw .empty{padding:24px 12px;margin:0;width:100%}
-.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
 .sum div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
 .sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .sum span{font-size:12px;color:var(--sub)}
@@ -130,7 +130,7 @@ tr.tel td{background:var(--telbg)}
     <thead><tr><th>No</th><th>項目</th><th>時刻</th><th id="elh" style="text-align:right">通報から</th><th></th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与は押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
 </main>
 
 <style>
@@ -152,10 +152,10 @@ tr.tel td{background:var(--telbg)}
 
 <script>
 {
-const ITEMS=['発見','通報','指令','出場','現場到着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
-const MULTI=new Set(['除細動','アドレナリン投与']);
+const ITEMS=['発見','通報','指令','出場','消防隊現着','救急隊現着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','ROSC','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
+const MULTI=new Set(['除細動','アドレナリン投与','ROSC']);
 const LATER=new Set(['発見','通報','指令','出場','ECPR開始']);
-const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ルーカス装着','ECPR開始']);
+const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ROSC','ルーカス装着','ECPR開始']);
 const TEL=new Set(['1st CALL','2nd CALL']);
 const kind=n=>MED.has(n)?'tx':(TEL.has(n)?'tel':'');
 const K='ems-timeline-v2';
@@ -174,6 +174,7 @@ try{
     if(o&&Array.isArray(o.t)){const old=['発見','通報','指令','出場','現場到着','接触','CPR開始','AED装着','除細動','1st CALL','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
       S={date:o.date||today(),no:o.no||'',rows:[],seq:1};o.t.forEach((t,i)=>{if(t&&old[i])S.rows.push({id:S.seq++,n:old[i],t})})}}
 }catch(e){}
+S.rows.forEach(r=>{if(r.n==='現場到着')r.n='救急隊現着'});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()};
 const msg=t=>{$('msg').textContent=t};
@@ -219,11 +220,11 @@ function render(){
   $('date').value=S.date||'';$('no').value=S.no||'';
   renderView(L);
 }
-const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','現場到着':'#2f6cc8','接触':'#1a56b0','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
+const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','接触':'#1a56b0','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
 const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500'};
-const IV=[['指令','現場到着','指令→現着'],['現場到着','搬送開始','現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
-const SHORT={'現場到着':'現着','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
+const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
+const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
 const SN=n=>SHORT[n]||n;
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const fmtD=d=>{d=Math.round(Math.abs(d));const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return h?h+'時間'+pad(m)+'分':m+'分'+pad(s)+'秒'};
@@ -266,7 +267,7 @@ function renderView(L){
   $('vDate').textContent=S.date||'—';$('vNo').textContent=S.no||'—';
   if(document.body.dataset.v==='view')drawChart(L);
   const c=n=>S.rows.filter(r=>r.n===n).length;
-  $('sum').innerHTML=[['除細動',c('除細動')+'回'],['アドレナリン',c('アドレナリン投与')+'回'],['記録数',S.rows.length+'件']]
+  $('sum').innerHTML=[['除細動',c('除細動')+'回'],['アドレナリン',c('アドレナリン投与')+'回'],['ROSC',c('ROSC')+'回'],['記録数',S.rows.length+'件']]
     .map(([k,v])=>'<div><b>'+v+'</b><span>'+k+'</span></div>').join('');
 }
 addEventListener('resize',()=>{if(document.body.dataset.v==='view')drawChart(sorted())});
@@ -382,7 +383,7 @@ function xlChart(wb,L){
       const tc=ws.getCell(r,b+1);if(b+1<=last){tc.value=fmtD(v.b-v.a);tc.font={name:F,size:9,bold:true};tc.alignment={vertical:'middle'}}}});
   const end=8+M.ivs.length-1;
   const c=n=>S.rows.filter(r=>r.n===n).length;
-  ws.getCell(end+2,1).value='除細動 '+c('除細動')+'回　アドレナリン '+c('アドレナリン投与')+'回';ws.getCell(end+2,1).font={name:F,size:10,bold:true};
+  ws.getCell(end+2,1).value='除細動 '+c('除細動')+'回　アドレナリン '+c('アドレナリン投与')+'回　ROSC '+c('ROSC')+'回';ws.getCell(end+2,1).font={name:F,size:10,bold:true};
   for(let r=4;r<=end;r++)for(let cc=1;cc<=last;cc++){
     if(r===5||r===6)continue;
     const bd={bottom:{style:'thin',color:{argb:LG}}};
