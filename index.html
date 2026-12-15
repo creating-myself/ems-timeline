@@ -155,7 +155,7 @@ tr.sym td{background:var(--symbg)}
 
 <script>
 {
-const ITEMS=['発見','通報','指令','出場','消防隊現着','救急隊現着','接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始','CPA','ROSC'];
+const ITEMS=['発見','通報','指令','出場','消防隊現着','救急隊現着','消防隊接触','救急隊接触','CPR開始','気道確保','AED装着','除細動','1st CALL','静脈路確保','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始','CPA','ROSC'];
 const MULTI=new Set(['除細動','アドレナリン投与','CPA','ROSC']);
 const LATER=new Set(['発見','通報','指令','出場','ECPR開始']);
 const MED=new Set(['CPR開始','気道確保','AED装着','除細動','静脈路確保','アドレナリン投与','ルーカス装着','ECPR開始']);
@@ -178,7 +178,7 @@ try{
     if(o&&Array.isArray(o.t)){const old=['発見','通報','指令','出場','現場到着','接触','CPR開始','AED装着','除細動','1st CALL','アドレナリン投与','2nd CALL','ルーカス装着','搬出開始','車内収容','搬送開始','病院到着','ECPR開始'];
       S={date:o.date||today(),no:o.no||'',rows:[],seq:1};o.t.forEach((t,i)=>{if(t&&old[i])S.rows.push({id:S.seq++,n:old[i],t})})}}
 }catch(e){}
-S.rows.forEach(r=>{if(r.n==='現場到着')r.n='救急隊現着'});
+S.rows.forEach(r=>{if(r.n==='現場到着')r.n='救急隊現着';if(r.n==='接触')r.n='救急隊接触'});
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const push=()=>{hist.push(JSON.stringify(S));if(hist.length>50)hist.shift()};
 const msg=t=>{$('msg').textContent=t};
@@ -216,7 +216,7 @@ function render(){
     if(LATER.has(n)){cls+=' later';sub=rs.length?(rs[0].t||'時刻未入力'):'手入力'}
     else if(MULTI.has(n)){sub=rs.length?rs.length+'回':'複数回可'}
     else if(rs.length){cls+=' done';sub=rs[0].t}
-    return '<button class="'+cls+'" data-n="'+n+'">'+n+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
+    return '<button class="'+cls+'" data-n="'+n+'"'+(n==='CPA'?' style="grid-column:1"':'')+'>'+n+(sub?'<small>'+esc(sub)+'</small>':'')+'</button>';
   }).join('');
   const L=sorted();
   $('tb').innerHTML=L.length?L.map((x,i)=>'<tr class="'+kind(x.r.n)+'"><td class="n">'+(i+1)+'</td><td class="it">'+esc(x.label)+'</td><td class="tm"><input data-id="'+x.r.id+'" inputmode="numeric" value="'+esc(x.r.t)+'" placeholder="時刻入力" aria-label="'+esc(x.label)+'の時刻"></td><td class="el">'+x.el+'</td><td class="x"><button data-id="'+x.r.id+'" class="'+(armed===x.r.id?'arm':'')+'" aria-label="削除">'+(armed===x.r.id?'削除?':'×')+'</button></td></tr>').join('')
@@ -224,11 +224,11 @@ function render(){
   $('date').value=S.date||'';$('no').value=S.no||'';
   renderView(L);
 }
-const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','接触':'#1a56b0','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
+const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','消防隊接触':'#2258b4','救急隊接触':'#1a4ea6','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
 const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500',sym:'#7b3fb5'};
 const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
-const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
+const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','消防隊接触':'消防接触','救急隊接触':'救急接触','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
 const SN=n=>SHORT[n]||n;
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const fmtD=d=>{d=Math.round(Math.abs(d));const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return h?h+'時間'+pad(m)+'分':m+'分'+pad(s)+'秒'};
@@ -423,7 +423,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v5';
+const APP_VERSION='v6';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }

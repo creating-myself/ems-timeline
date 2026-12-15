@@ -1,6 +1,6 @@
 // 救急活動タイムライン：オフライン用。
 // ファイルを更新したら VERSION の数字を上げてください（index.html の APP_VERSION も同じ値に）。
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = 'ems-tl-' + VERSION;
 const FILES = ['./', 'index.html', 'exceljs.min.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
