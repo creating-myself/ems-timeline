@@ -1,6 +1,6 @@
 // 救急活動タイムライン：オフライン用。
 // ファイルを更新したら VERSION の数字を上げてください（index.html の APP_VERSION も同じ値に）。
-const VERSION = 'v6';
+const VERSION = 'v16';
 const CACHE = 'ems-tl-' + VERSION;
 const FILES = ['./', 'index.html', 'exceljs.min.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
@@ -23,7 +23,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   const path = new URL(req.url).pathname;
-  const isPage = req.mode === 'navigate' || path.endsWith('/') || path.endsWith('/index.html');
+  // アプリ本体（index.html）だけを画面として扱う。review.html など別のページは通常どおり取得
+  const isPage = path.endsWith('/') || path.endsWith('/index.html');
+  if (req.mode === 'navigate' && !isPage) return;
   if (isPage) {
     // 画面本体：通信できれば最新版（4秒で諦めて保存版を表示）
     e.respondWith((async () => {

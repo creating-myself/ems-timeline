@@ -40,6 +40,8 @@ h1{font-size:19px;margin:0;line-height:1.2}
   </div>
   <nav class="tabs" role="tablist">
     <button id="tab-rec" role="tab" data-v="rec">記録</button>
+    <button id="tab-ccf" role="tab" data-v="ccf">CCF</button>
+    <button id="tab-vid" role="tab" data-v="vid">録画</button>
     <button id="tab-view" role="tab" data-v="view">表</button>
   </nav>
 </header>
@@ -47,7 +49,7 @@ h1{font-size:19px;margin:0;line-height:1.2}
 .tabs{display:flex;gap:4px;max-width:640px;margin:8px auto -10px}
 .tabs button{flex:1;min-height:44px;border:0;border-radius:8px 8px 0 0;background:rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:16px}
 .tabs button[aria-selected=true]{background:var(--bg);color:var(--main)}
-body[data-v=rec] #view,body[data-v=view] #rec{display:none}
+body:not([data-v=rec]) #rec,body:not([data-v=ccf]) #ccf,body:not([data-v=view]) #view,body:not([data-v=vid]) #vid{display:none}
 body[data-v=view] .meta{display:none}
 #view{max-width:640px;margin:0 auto;padding:14px 8px 120px}
 .sheet{border:1px solid var(--line)}
@@ -75,6 +77,22 @@ body[data-v=view] .meta{display:none}
 .ib{position:absolute;top:21px;height:16px;background:var(--main);border-radius:3px;min-width:4px}
 .ib.ec{background:var(--tx)}
 .ib span{position:absolute;left:100%;top:-1px;padding-left:5px;white-space:nowrap;font-size:12px;font-weight:700;line-height:18px;color:var(--ink)}
+.vls{position:absolute;left:0;right:0;top:208px;bottom:0;pointer-events:none}.vls i{position:absolute;top:0;bottom:0;width:1px;opacity:.4}
+.cb{position:absolute;top:10px;bottom:10px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+.cb.on{top:18px;bottom:18px}
+.cbn{position:absolute;top:8px;bottom:8px;box-shadow:inset -1px 0 var(--bg);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;font-variant-numeric:tabular-nums}
+#vv{margin-bottom:10px}
+#vwrap{position:sticky;top:var(--hh,100px);z-index:1;background:var(--bg);padding:4px 0}
+#vplay{display:block;width:100%;max-height:28vh;background:#000;border-radius:8px}
+.vmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--sub);margin:6px 2px}
+.vmeta b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.vmeta input{width:7.5em;min-height:40px;border:1px solid var(--line);border-radius:6px;background:transparent;padding:4px 6px;font-weight:700;font-variant-numeric:tabular-nums}
+.vmeta button{min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:600}
+#vcur{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#e53935;z-index:3;pointer-events:none;display:none}
+#vcur::before{content:"";position:absolute;top:0;left:-5px;border:6px solid transparent;border-top-color:#e53935}
+.gc.seek{cursor:pointer}
+.vbar{position:absolute;top:14px;bottom:14px;background:#455a64;color:#fff;font-size:11px;font-weight:700;border-radius:3px;display:flex;align-items:center;padding-left:6px;white-space:nowrap;overflow:hidden}
+#ccfv tr[data-s]{cursor:pointer}
 #gw .empty{padding:24px 12px;margin:0;width:100%}
 .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
 .sum div{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
@@ -82,6 +100,18 @@ body[data-v=view] .meta{display:none}
 .sum span{font-size:12px;color:var(--sub)}
 </style>
 <section id="view" role="tabpanel">
+  <div class="crow"><button id="cxp">事案データを書き出す（PC振り返り用）</button></div>
+  <p class="note" id="cxpn" style="margin-top:-4px"></p>
+  <div id="vv">
+    <div class="crow"><button id="vopen">動画を開いて重ねる</button><button id="vclose" style="display:none">動画を外す</button><input type="file" id="vfile" accept="video/*" hidden></div>
+    <div id="vwrap" style="display:none"><video id="vplay" controls playsinline preload="metadata"></video>
+      <div class="vmeta"><span>再生位置の時刻 <b id="vnow">--:--:--</b></span></div></div>
+    <div id="vset" style="display:none" class="vmeta">
+      <span id="vname"></span>
+      <label>録画開始時刻 <input id="vst" inputmode="numeric" autocomplete="off"></label>
+      <button id="vm1">−1秒</button><button id="vp1">＋1秒</button>
+    </div>
+  </div>
   <div class="sheet">
     <div class="tt">救急活動タイムライン</div>
     <div class="inf"><div><span>日付</span><b id="vDate"></b></div><div><span>事案番号</span><b id="vNo"></b></div></div>
@@ -89,6 +119,7 @@ body[data-v=view] .meta{display:none}
   </div>
   <p class="lg" style="margin-top:8px">イベント名の色：<i style="background:var(--main)"></i>活動<i style="background:var(--tx)"></i>処置<i style="background:var(--tel)"></i>電話<i style="background:var(--sym)"></i>容態変化　帯：区間名と所要時間（分:秒）</p>
   <div class="sum" id="sum"></div>
+  <div id="ccfv"></div>
 </section>
 
 <style>
@@ -132,8 +163,104 @@ tr.sym td{background:var(--symbg)}
     <thead><tr><th>No</th><th>項目</th><th>時刻</th><th id="elh" style="text-align:right">通報から</th><th></th></tr></thead>
     <tbody id="tb"></tbody>
   </table>
-  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。除細動・アドレナリン投与・CPA・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
+  <p class="note">時刻欄は直接修正できます（例：1423 → 14:23:00、142305 → 14:23:05）。表は時刻順に自動で並び替わります。CCFは画面下の帯（記録タブ）か「CCF」タブで測定できます。測定終了・送受信はCCFタブで。除細動・アドレナリン投与・CPA・ROSCは押すたびに回数が増えます。発見・通報・指令・出場・ECPR開始は点線のボタン（手入力）です。押すと表に行ができるので、時刻を入力してください（未入力でも出力できます）。×を2回タップで行を削除。</p>
   <p class="note" id="ver"></p>
+</main>
+
+<style>
+#ccf{max-width:640px;margin:0 auto;padding:10px 8px 120px}
+.cbig{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:min(22vh,170px);border:0;border-radius:16px;background:var(--main);color:#fff;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.cbig #cst{font-size:22px;font-weight:800}
+.cbig #ctm{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;min-height:1.1em}
+.cbig #csub{font-size:13px;opacity:.92}
+.cbig[data-st=idle],#qccf[data-st=idle]{background:var(--bg);color:light-dark(#2e7d32,#7cd17f);border:3px solid light-dark(#2e7d32,#5cb860)}
+.cbig[data-st=on]{background:#2e7d32}
+.cbig[data-st=off]{background:#ef8f00}
+.cbig[data-st=off].warn{background:#d32f2f}
+.cbig[data-st=end],.cbig[data-st=imp]{background:var(--done);color:var(--sub)}
+.crow{display:flex;gap:8px;margin:8px 0}
+.crow button{flex:1;min-height:48px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600}
+.crow button.arm{background:#f5b400;color:#000;border:0}
+.crow button:disabled{opacity:.4}
+.crow b{flex:1.2;display:flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+#ctxt{width:100%;min-height:80px;font:13px/1.4 monospace;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;padding:6px}
+details summary{min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--main);padding:0 4px}
+tr.p10 td{color:#d32f2f;font-weight:700}
+.chk{display:flex;gap:8px;align-items:center;min-height:36px}.chk input{width:20px;height:20px}
+td.ctx{font-size:13px;line-height:1.3}
+</style>
+<main id="ccf" role="tabpanel">
+  <h2>胸骨圧迫の開始・中断のたびにタップ</h2>
+  <button id="cbtn" class="cbig" data-st="idle"><span id="cst">タップで測定開始</span><b id="ctm"></b><small id="csub">最初の胸骨圧迫と同時にタップ</small></button>
+  <div class="sum">
+    <div><b id="cv">--</b><span>CCF</span></div>
+    <div><b id="ctot">0:00</b><span>測定時間</span></div>
+    <div><b id="cn">0</b><span>中断回数</span></div>
+    <div><b id="cmax">-</b><span>最長中断</span></div>
+  </div>
+  <div class="crow"><button id="cend">測定終了</button></div>
+  <h2>中断の記録（新しい順）</h2>
+  <table>
+    <thead><tr><th>No</th><th>中断開始</th><th style="text-align:right">中断時間</th></tr></thead>
+    <tbody id="cpl"></tbody>
+  </table>
+  <h2>別の端末とCCFデータをやりとり</h2>
+  <p class="note" id="csrc"></p>
+  <div class="crow"><button id="cshare">CCFデータを送る</button><button id="ccopy">コードをコピー</button></div>
+  <div class="crow"><button id="cimp">ファイルから取り込む</button><input type="file" id="cfile" accept=".txt,.json,text/plain,application/json" hidden></div>
+  <details><summary>コードを貼り付けて取り込む</summary>
+    <textarea id="ctxt" placeholder="CCF端末で「コードをコピー」した文字をここに貼り付け"></textarea>
+    <div class="crow"><button id="cpaste">取り込む</button></div>
+  </details>
+  <h2>時刻のずれの補正（CCFデータ全体をずらす）</h2>
+  <div class="crow"><button id="cm1">−1秒</button><b id="coff">0秒</b><button id="cp1">＋1秒</button><button id="c0">0に戻す</button></div>
+  <div class="crow"><button id="cdel">CCFデータを消去</button></div>
+  <p class="note">CCF（胸骨圧迫比率）＝ 胸骨圧迫をしていた時間 ÷ 測定時間。測定は最初のタップ（圧迫開始）から「測定終了」まで。タイムラインに ROSC と CPA が記録されていれば、ROSC〜次のCPAの間は計算から除きます。目安は60%以上（できれば80%以上）、1回の中断は10秒以内。</p>
+  <p class="note">別の端末で測る場合：CCF担当の端末でこのタブだけを使い、終わったら「測定終了」→「CCFデータを送る」（AirDrop・Quick Share・LINEなど）または「コードをコピー」。タイムライン側の端末で「ファイルから取り込む」か貼り付けで取り込むと、「表」タブで活動と並べて表示され、Excelにも出ます。両端末の時計は通常1秒以内で合っていますが、ずれていたら補正ボタンで合わせてください（CCF側が遅れていたら＋）。</p>
+  <p class="note">測定中は画面が消えないようにしています（対応端末のみ）。</p>
+</main>
+
+<style>
+#vid{max-width:640px;margin:0 auto;padding:10px 8px 140px}
+.vbox{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;width:100%}
+.vbox.port{aspect-ratio:9/16;width:auto;height:min(52vh,560px);margin:0 auto}
+.vbox canvas{width:100%;height:100%;object-fit:contain;display:block}
+.vbox video{position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+.vori{display:flex;gap:6px;margin:8px 0}.vori button{flex:1;min-height:44px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:700}
+.vori button[aria-pressed=true]{background:var(--main);color:#fff;border-color:var(--main)}.vori button:disabled{opacity:.45}
+#vcamname{font-size:12px;color:var(--sub);margin:2px 4px 0}
+.vbox .off{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:15px;text-align:center;padding:10px}
+#vbadge{position:absolute;left:10px;top:10px;background:#d32f2f;color:#fff;font-weight:800;border-radius:6px;padding:2px 8px;display:none;font-variant-numeric:tabular-nums}
+.vbig{width:100%;min-height:64px;margin-top:8px;border:0;border-radius:12px;background:#d32f2f;color:#fff;font-size:20px;font-weight:800;touch-action:manipulation}
+.vbig.on{background:#111;border:3px solid #d32f2f}
+.vbig.arm{background:#f5b400;color:#000;border:0}
+.vitem{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 2px}
+.vitem div{flex:1;line-height:1.35}.vitem small{color:var(--sub)}
+.vitem button{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;font-weight:600}
+.vitem button.arm{background:#f5b400;color:#000;border:0}
+</style>
+<main id="vid" role="tabpanel">
+  <h2>録画（この端末のカメラとマイク）</h2>
+  <div class="vori" role="group" aria-label="動画の向き"><button id="vo-land" data-o="land">横で撮る（16:9）</button><button id="vo-port" data-o="port">縦で撮る（9:16）</button></div>
+  <div class="vbox" id="vbox"><video id="vpv" muted playsinline autoplay></video><canvas id="vcv" width="1280" height="720"></canvas><div class="off" id="voff">「カメラを起動」を押すと映像が出ます</div><div id="vbadge"></div></div>
+  <p id="vcamname"></p>
+  <div class="crow"><button id="vcam">カメラを起動</button><button id="vflip">前後カメラ切替</button></div>
+  <button id="vrec" class="vbig">● 録画開始</button>
+  <p class="note" id="vinfo"></p>
+  <h2>この端末の録画</h2>
+  <div id="vlist"></div>
+  <div id="vdirbox" style="display:none">
+    <h2>保存先フォルダ（Windowsタブレット・パソコン）</h2>
+    <div class="crow"><button id="vdir">保存先フォルダを選ぶ</button><button id="vdirx">解除</button></div>
+    <p class="note" id="vdirn"></p>
+    <label class="note chk"><input type="checkbox" id="vauto"> 録画を止めたら自動でこのフォルダに保存する</label>
+    <label class="note chk"><input type="checkbox" id="vsub"> 日付と事案番号ごとにフォルダを作って入れる（例：20261215_訓練-1）</label>
+    <p class="note">Googleドライブのフォルダ（パソコン版Googleドライブを入れた場合の G:\マイドライブ\… など）を選ぶと、保存と同時にドライブへアップロードされます。事案データとExcelも、このフォルダに保存されます。</p>
+  </div>
+  <p class="note">「横で撮る」ときは端末を横向きに持ってください。端末の向きと選んだ向きが違うと、映像は小さく収まり左右（上下）が黒くなります。画面右下に時刻が入ります（タイムラインと合わせるときの目印）。</p>
+  <p class="note">録画中は画面をつけたまま、このアプリを開いたままにしてください。画面ロックや他のアプリへの切り替えで録画は自動で止まります（そこまでの映像は残ります）。</p>
+  <p class="note">録画が終わったら「保存・送る」で端末に保存するか、AirDrop・Quick Share などでタイムラインの端末へ送ってください。受け取った端末の「表」タブで「動画を開いて重ねる」を押すと、タイムラインと時刻を合わせて見返せます。ファイル名に録画開始の時刻が入っているので、名前は変えないでください。</p>
+  <p class="note">動画は1分あたり約10MBです。撮影・保存・削除は所属の規程に従ってください。</p>
 </main>
 
 <style>
@@ -142,9 +269,19 @@ tr.sym td{background:var(--symbg)}
 .bar button{flex:1;min-height:48px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:600}
 .bar #xl{background:#1d6f42;color:#fff;border:0;flex:1.4}
 .bar #clr.arm{background:#f5b400;color:#000;border:0}
+#qrow{display:none;gap:8px;max-width:640px;margin:0 auto 8px}
+#qend{flex:none;width:86px;min-height:52px;border-radius:10px;border:2px solid var(--line);background:transparent;font-weight:700;font-size:14px;line-height:1.2}
+#qend.arm{background:#f5b400;color:#000;border-color:#f5b400}#qend:disabled{opacity:.35}
+#qccf{display:flex;flex:1;min-height:52px;border:0;border-radius:10px;background:var(--main);color:#fff;font-weight:700;padding:0 14px;justify-content:space-between;align-items:center;gap:10px;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body[data-v=rec] #qrow{display:flex}
+body[data-v=rec] main#rec{padding-bottom:190px}
+#qccf span,#qccf b{white-space:nowrap;flex:none}#qccf small{text-align:right;line-height:1.25}#qccf span{font-size:17px}#qccf b{font-size:22px;font-variant-numeric:tabular-nums}#qccf small{font-size:12px;font-weight:500;opacity:.9}
+#qccf[data-st=on]{background:#2e7d32}#qccf[data-st=off]{background:#ef8f00}#qccf[data-st=off].warn{background:#d32f2f}
+#qccf[data-st=end],#qccf[data-st=imp]{background:var(--done);color:var(--sub)}
 #msg{max-width:640px;margin:0 auto 6px;font-size:13px;text-align:center;color:var(--sub);min-height:1.2em}
 </style>
 <div class="bar">
+  <div id="qrow"><button id="qccf" data-st="idle" aria-label="CCF測定"><span id="qst">CCF 測定開始</span><b id="qtm"></b><small id="qcv">胸骨圧迫と同時にタップ</small></button><button id="qend">CCF<br>測定終了</button></div>
   <div id="msg"></div>
   <div>
     <button id="undo">元に戻す</button>
@@ -169,7 +306,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const nowStr=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 const sec=s=>{const p=s.split(':').map(Number);return p[0]*3600+p[1]*60+(p[2]||0)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh=()=>({date:today(),no:'',rows:[],seq:1});
+const fresh=()=>({date:today(),no:'',rows:[],seq:1,ccf:null});
 let S=fresh(),hist=[],armed=-1,armT=0,clrArm=0;
 try{
   const s=JSON.parse(localStorage.getItem(K));
@@ -196,7 +333,8 @@ function parse(v){
   return pad(h)+':'+pad(m)+':'+pad(s);
 }
 function base(){const f=n=>S.rows.find(r=>r.n===n&&r.t);return f('通報')||f('発見')||null}
-function rel(t){const b=base();if(!b)return sec(t);let d=sec(t)-sec(b.t);if(d<-6*3600)d+=86400;else if(d>18*3600)d-=86400;return d}
+function relN(x){const b=base();if(!b)return x;let d=x-sec(b.t);if(d<-6*3600)d+=86400;else if(d>18*3600)d-=86400;return d}
+function rel(t){return relN(sec(t))}
 function fmt(d){const neg=d<0;d=Math.abs(d);const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return (neg?'-':'+')+(h?h+':'+pad(m):m)+':'+pad(s)}
 function sorted(){
   const ord=n=>ITEMS.indexOf(n);
@@ -223,21 +361,28 @@ function render(){
     :'<tr><td colspan="5" class="empty">まだ記録はありません</td></tr>';
   $('date').value=S.date||'';$('no').value=S.no||'';
   renderView(L);
+  renderCCF();
+  renderVidView();
+  if(window.showDirectoryPicker&&$('vdirbox'))renderDir();
 }
 const PH={'発見':'#c9d6ee','通報':'#a9c1ea','指令':'#7fa3e0','出場':'#4f84d8','消防隊現着':'#3a78d0','救急隊現着':'#2a64c0','消防隊接触':'#2258b4','救急隊接触':'#1a4ea6','搬出開始':'#3a5f9e','車内収容':'#2b4c86','搬送開始':'#0e3470','病院到着':'#6b7a94'};
 const LIGHT=new Set(['発見','通報']);
 const KC={'':'#1a56b0',tx:'#c62828',tel:'#b85500',sym:'#7b3fb5'};
-const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
+const IV=[['指令','救急隊現着','指令→救急隊現着'],['救急隊接触','アドレナリン投与','救急隊接触→アドレナリン1回目'],['救急隊接触','搬出開始','救急隊接触→搬出開始'],['救急隊現着','搬送開始','救急隊現着→搬送開始'],['搬送開始','病院到着','搬送開始→病院到着'],['指令','病院到着','指令→病院到着'],['通報','ECPR開始','通報→ECPR']];
 const SHORT={'消防隊現着':'消防着','救急隊現着':'救急着','消防隊接触':'消防接触','救急隊接触':'救急接触','搬出開始':'搬出','車内収容':'収容','搬送開始':'搬送','病院到着':'病院着'};
 const SN=n=>SHORT[n]||n;
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 const fmtD=d=>{d=Math.round(Math.abs(d));const h=Math.floor(d/3600),m=Math.floor(d%3600/60),s=d%60;return h?h+'時間'+pad(m)+'分':m+'分'+pad(s)+'秒'};
 const fmtS=d=>{d=Math.round(Math.abs(d));return Math.floor(d/60)+':'+pad(d%60)};
-function model(L){
+function evPts(L){
   const cnt={};
-  const pts=L.filter(x=>x.r.t).map(x=>{let sh=x.r.n;if(MULTI.has(x.r.n)){cnt[x.r.n]=(cnt[x.r.n]||0)+1;sh+=CIRC[cnt[x.r.n]-1]||cnt[x.r.n]}return Object.assign({s:rel(x.r.t),sh},x)});
-  if(!pts.length)return null;
-  const ss=pts.map(p=>p.s),s0=Math.min(...ss),s1=Math.max(...ss);
+  return L.filter(x=>x.r.t).map(x=>{let sh=x.r.n;if(MULTI.has(x.r.n)){cnt[x.r.n]=(cnt[x.r.n]||0)+1;sh+=CIRC[cnt[x.r.n]-1]||cnt[x.r.n]}return Object.assign({s:rel(x.r.t),sh},x)});
+}
+function model(L){
+  const pts=evPts(L),C=ccfCalc(),V0=vS0();
+  if(!pts.length&&!C&&V0===null)return null;
+  const ss=pts.map(p=>p.s);if(C)ss.push(C.A,C.B);if(V0!==null)ss.push(V0,V0+(S.vid.dur||0));
+  const s0=Math.min(...ss),s1=Math.max(...ss);
   const m0=Math.floor(s0/300)*5,m1=Math.max(m0+10,Math.floor(s1/300)*5+5);
   const acts=pts.filter(p=>!kind(p.r.n));
   const segs=acts.map((p,i)=>({n:p.r.n,to:i+1<acts.length?acts[i+1].r.n:'',a:p.s,b:i+1<acts.length?acts[i+1].s:p.s})).filter(q=>q.b>q.a);
@@ -245,46 +390,441 @@ function model(L){
   const lab=m=>{const t=((B+m*60)%86400+86400)%86400;return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))};
   const at=n=>{const p=pts.find(p=>p.r.n===n);return p?p.s:null};
   const ivs=IV.map(([f,t,name])=>{const a=at(f),b=at(t);return{name,a,b,ok:a!==null&&b!==null&&b>=a,ec:t==='ECPR開始'}});
-  return{pts,m0,m1,segs,lab,ivs,step:(m1-m0)>90?10:5};
+  return{pts,m0,m1,segs,lab,ivs,C,V0,step:(m1-m0)>90?10:5};
 }
 function drawChart(L){
   const g=$('gw'),M=model(L);
+  ccfView(M);
   if(!M){g.innerHTML='<p class="empty">時刻を記録するとグラフが表示されます</p>';return}
   const LW=118,avail=(g.clientWidth||600)-LW-4,span=M.m1-M.m0;
-  const ppm=Math.max(16,avail/span),X=s=>(s/60-M.m0)*ppm;
-  let last=-99,ev='',tk='',ticks='';
+  const ppm=Math.max(16,avail/span),X=s=>(s/60-M.m0)*ppm;G={m0:M.m0,ppm};
+  let last=-99,ev='',tk='',ticks='',vl='';
   M.pts.slice().sort((a,b)=>a.s-b.s).forEach(p=>{const x=X(p.s),px=Math.max(x,last+16);last=px;const c=KC[kind(p.r.n)];
     ev+='<div class="evl" style="left:'+px+'px;color:'+c+'">'+esc(p.sh)+'</div>';
     ticks+='<div class="tml" style="left:'+px+'px;color:'+c+'">'+esc(p.r.t)+'</div>';
-    tk+='<i style="left:'+x+'px;background:'+c+'"></i>'});
+    tk+='<i style="left:'+x+'px;background:'+c+'"></i>';vl+='<i style="left:'+x+'px;background:'+c+'"></i>'});
   const W=Math.max(Math.floor(span*ppm),last+20);
   const band=M.segs.map(q=>{const w=X(q.b)-X(q.a);return '<div class="seg" style="left:'+X(q.a)+'px;width:'+Math.max(2,w)+'px;background:'+(PH[q.n]||'#1a56b0')+(LIGHT.has(q.n)?';color:#0b1f44':'')+'">'+(w>=46?'<span>'+SN(q.n)+'→'+SN(q.to)+'</span>':'')+(w>=30?'<span>'+fmtS(q.b-q.a)+'</span>':'')+'</div>'}).join('');
   const ls=['<div class="lr ax" style="justify-content:flex-end">時刻</div>','<div class="lr ev" style="justify-content:flex-end">イベント</div>','<div class="lr tk"></div>','<div class="lr bd">活動の流れ</div>'];
   const rs=['<div class="cr ax">'+ticks+'</div>','<div class="cr ev">'+ev+'</div>','<div class="cr tk">'+tk+'</div>','<div class="cr bd">'+band+'</div>'];
+  if(M.V0!==null){const a=X(M.V0),w=Math.max(4,X(M.V0+(S.vid.dur||0))-a);
+    ls.push('<div class="lr">動画<b style="font-size:13px">'+clk(M.V0)+'〜</b></div>');
+    rs.push('<div class="cr"><div class="vbar" style="left:'+a+'px;width:'+w+'px">'+(w>60?'動画 '+fmtS(S.vid.dur||0):'')+'</div></div>');}
+  if(M.C){const C=M.C,bx=(a,b,cls,col,txt,min)=>{const w=X(b)-X(a);return '<div class="'+cls+'" style="left:'+X(a)+'px;width:'+Math.max(2,w)+'px;background:'+col+'">'+(w>=min?txt:'')+'</div>'};
+    let h='';C.ex.forEach(([a,b])=>h+=bx(a,b,'cb',CX,'ROSC中',40));C.on.forEach(([a,b])=>h+=bx(a,b,'cb on',CG,'',99));
+    C.pauses.forEach(p=>h+=bx(p.a,p.b,'cb',p.d>=10?CR:CA,Math.round(p.d)+'秒',24));
+    ls.push('<div class="lr">胸骨圧迫<b style="color:'+(C.ccf!=null?ccol(C.ccf):'')+'">CCF '+pct(C.ccf)+'</b></div>');rs.push('<div class="cr">'+h+'</div>');
+    ls.push('<div class="lr">CCF（1分毎）</div>');
+    rs.push('<div class="cr">'+C.bins.map(q=>bx(q.a,q.b,'cbn',ccol(q.v),Math.round(q.v*100),20)).join('')+'</div>');}
   M.ivs.forEach(v=>{
     ls.push('<div class="lr">'+v.name+(v.ok?'<b>'+fmtD(v.b-v.a)+'</b>':'<b class="na">未記録</b>')+'</div>');
     rs.push('<div class="cr">'+(v.ok?'<i class="ib'+(v.ec?' ec':'')+'" style="left:'+X(v.a)+'px;width:'+(X(v.b)-X(v.a))+'px"><span>'+fmtD(v.b-v.a)+'</span></i>':'')+'</div>');
   });
-  g.innerHTML='<div class="gl">'+ls.join('')+'</div><div class="gs"><div class="gc" style="width:'+(W+90)+'px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px '+(M.step*ppm)+'px)">'+rs.join('')+'</div></div>';
+  g.innerHTML='<div class="gl">'+ls.join('')+'</div><div class="gs"><div class="gc" style="width:'+(W+90)+'px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px '+(M.step*ppm)+'px)">'+rs.join('')+'<div class="vls">'+vl+'</div><div id="vcur"></div></div></div>';
+  if(vFile)g.querySelector('.gc').classList.add('seek');
+  vCurUpd();
 }
 function renderView(L){
   $('vDate').textContent=S.date||'—';$('vNo').textContent=S.no||'—';
   if(document.body.dataset.v==='view')drawChart(L);
   const c=n=>S.rows.filter(r=>r.n===n).length;
-  $('sum').innerHTML=[['除細動',c('除細動')+'回'],['アドレナリン',c('アドレナリン投与')+'回'],['ROSC',c('ROSC')+'回'],['記録数',S.rows.length+'件']]
+  const C=ccfCalc(),tl=[['除細動',c('除細動')+'回'],['アドレナリン',c('アドレナリン投与')+'回'],['ROSC',c('ROSC')+'回'],['記録数',S.rows.length+'件']];
+  if(C)tl.push(['CCF',pct(C.ccf)],['中断回数',C.pauses.length+'回'],['10秒以上の中断',C.n10+'回'],['最長中断',Math.round(C.maxP)+'秒']);
+  $('sum').innerHTML=tl
     .map(([k,v])=>'<div><b>'+v+'</b><span>'+k+'</span></div>').join('');
 }
 addEventListener('resize',()=>{if(document.body.dataset.v==='view')drawChart(sorted())});
+// ---- CCF（胸骨圧迫比率） ----
+const CG='#2e7d32',CA='#ef8f00',CR='#d32f2f',CX='#9e9e9e';
+const ccol=v=>v>=.8?CG:(v>=.6?CA:CR);
+const pct=v=>v==null?'--':Math.round(v*100)+'%';
+const sodMs=ms=>{const d=new Date(ms);return d.getHours()*3600+d.getMinutes()*60+d.getSeconds()+d.getMilliseconds()/1000};
+const clk=s=>{const b=base();let t=Math.floor((b?sec(b.t):0)+s);t=(t%86400+86400)%86400;return pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60)};
+const clkMs=ms=>{const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const dayMs=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const secTxt=d=>(Math.round(d*10)/10).toFixed(1)+'秒';
+function cutEx(iv,ex){let o=[iv];ex.forEach(([x,y])=>{o=o.flatMap(([p,q])=>{if(y<=p||x>=q)return[[p,q]];const r=[];if(x>p)r.push([p,x]);if(y<q)r.push([y,q]);return r})});return o.filter(([p,q])=>q-p>1e-6)}
+function roscEx(){
+  const e=S.rows.filter(r=>r.t&&(r.n==='ROSC'||r.n==='CPA')).map(r=>({s:rel(r.t),n:r.n})).sort((a,b)=>a.s-b.s),ex=[];let rs=null;
+  e.forEach(x=>{if(x.n==='ROSC'){if(rs===null)rs=x.s}else if(rs!==null){if(x.s>rs)ex.push([rs,x.s]);rs=null}});
+  if(rs!==null)ex.push([rs,Infinity]);return ex;
+}
+function ccfCalc(){
+  const c=S.ccf;if(!c||!Array.isArray(c.ev)||!c.ev.length)return null;
+  const ev=c.ev,f=ev[0].t,endMs=c.end||Math.max(Date.now(),ev[ev.length-1].t);
+  const S0=relN(sodMs(f))+(+c.off||0),toS=ms=>S0+(ms-f)/1000,A=S0,B=toS(endMs);
+  const ex=roscEx().map(([x,y])=>[Math.max(x,A),Math.min(y,B)]).filter(([x,y])=>y>x);
+  const on=[],off=[];
+  ev.forEach((e,i)=>{const a=toS(e.t),b=toS(i+1<ev.length?ev[i+1].t:endMs);if(b>a)(e.on?on:off).push(...cutEx([a,b],ex))});
+  const len=l=>l.reduce((s,[a,b])=>s+b-a,0),tOn=len(on),tOff=len(off),tEx=len(ex),bins=[];
+  for(let k=0;A+k*60<B-1e-6;k++){const a=A+k*60,b=Math.min(a+60,B),ov=l=>l.reduce((s,[x,y])=>s+Math.max(0,Math.min(y,b)-Math.max(x,a)),0),o=ov(on),p=ov(off);if(o+p>=10)bins.push({k:k+1,a,b,v:o/(o+p)})}
+  const pauses=off.map(([a,b])=>({a,b,d:b-a})),lastE=ev[ev.length-1];
+  return{A,B,on,off,ex,tOn,tOff,tEx,bins,pauses,toS,ccf:tOn+tOff>0?tOn/(tOn+tOff):null,maxP:pauses.reduce((m,p)=>Math.max(m,p.d),0),n10:pauses.filter(p=>p.d>=10).length,live:!c.end,state:lastE.on,since:lastE.t,startMs:f,endMs};
+}
+const pauseCtx=(p,pts)=>pts.filter(x=>x.s>=p.a-15&&x.s<=p.b+5).map(x=>x.sh+'（'+x.r.t+'）').join('、');
+function ccfSrc(){
+  const c=S.ccf;if(!c||!c.ev||!c.ev.length)return 'まだCCFの記録はありません。';
+  const f=c.ev[0].t;let t;
+  if(c.src==='import')t='別の端末から取り込んだデータ：'+dayMs(f)+' '+clkMs(f)+'〜'+(c.end?clkMs(c.end):'')+(c.no?'（事案番号 '+c.no+'）':'');
+  else t='この端末で測定：'+clkMs(f)+'開始'+(c.end?'、'+clkMs(c.end)+'終了':'（測定中）');
+  if(S.date&&dayMs(f)!==S.date)t+='　※日付（'+S.date+'）と測定日が違います。別の事案のデータでないか確認してください。';
+  return t;
+}
+function ccfView(M){
+  const C=M&&M.C,el=$('ccfv');
+  if(!C){el.innerHTML='';return}
+  const P=C.pauses,pts=M.pts,sw=c=>'<i style="background:'+c+'"></i>';
+  el.innerHTML='<p class="lg" style="margin-top:10px">胸骨圧迫：'+sw(CG)+'圧迫'+sw(CA)+'中断'+sw(CR)+'10秒以上の中断'+sw(CX)+'ROSC中（除外）<br>CCF（1分毎）：'+sw(CG)+'80%以上'+sw(CA)+'60〜80%'+sw(CR)+'60%未満</p>'
+    +'<h2>胸骨圧迫の中断（10秒以上は赤）</h2><table><thead><tr><th>No</th><th>中断開始</th><th style="text-align:right">秒数</th><th>前後の活動</th></tr></thead><tbody>'
+    +(P.length?P.map((p,i)=>'<tr data-s="'+p.a+'" class="'+(p.d>=10?'p10':'')+'"><td class="n">'+(i+1)+'</td><td>'+clk(p.a)+'</td><td class="el">'+secTxt(p.d)+'</td><td class="ctx">'+esc(pauseCtx(p,pts))+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">中断はありません</td></tr>')
+    +'</tbody></table><p class="note">'+esc(ccfSrc())+(S.ccf.off?'　時刻補正 '+(S.ccf.off>0?'+':'')+S.ccf.off+'秒。':'')+'<br>CCF '+pct(C.ccf)+'（圧迫 '+fmtS(C.tOn)+' ÷ 測定 '+fmtS(C.tOn+C.tOff)+(C.tEx?'、ROSC中の '+fmtS(C.tEx)+' を除外':'')+'）。前後の活動＝中断開始15秒前〜再開5秒後に記録された項目。'+(vFile?'<br>行をタップすると、その中断の5秒前から動画を再生します。':'')+'</p>';
+}
+let cLast=0,cEndArm=0,cDelArm=0,wl=null;
+async function wake(){
+  const c=S.ccf,want=!!(((c&&c.src==='local'&&c.ev.length&&!c.end)||vRec)&&document.visibilityState==='visible');
+  try{if(want&&!wl&&navigator.wakeLock){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}
+    else if(!want&&wl){const w=wl;wl=null;await w.release()}}catch(e){}
+}
+document.addEventListener('visibilitychange',wake);
+function ccfState(){const c=S.ccf;if(!c||!c.ev||!c.ev.length)return 'idle';if(c.src==='import')return 'imp';if(c.end)return 'end';return c.ev[c.ev.length-1].on?'on':'off'}
+function renderCCF(){
+  const st=ccfState(),b=$('cbtn'),C=ccfCalc();
+  b.dataset.st=st;b.disabled=st==='imp'||st==='end';
+  const q=$('qccf');q.dataset.st=st;q.disabled=b.disabled;
+  $('cend').disabled=$('qend').disabled=!(st==='on'||st==='off');
+  let P=C?C.pauses.slice():[];if(C&&st==='off')P.pop();
+  P=P.map((p,i)=>Object.assign({i:i+1},p)).reverse();
+  $('cpl').innerHTML=P.length?P.map(p=>'<tr class="'+(p.d>=10?'p10':'')+'"><td class="n">'+p.i+'</td><td>'+clk(p.a)+'</td><td class="el">'+secTxt(p.d)+'</td></tr>').join(''):'<tr><td colspan="3" class="empty">中断はまだありません</td></tr>';
+  $('csrc').textContent=ccfSrc();
+  const has=!!(S.ccf&&S.ccf.ev&&S.ccf.ev.length),off=has?(S.ccf.off||0):0;
+  $('coff').textContent=(off>0?'+':'')+off+'秒';['cm1','cp1','c0','cdel'].forEach(id=>$(id).disabled=!has);
+  $('cshare').disabled=$('ccopy').disabled=!has;
+  ccfLive();wake();
+}
+function ccfLive(){
+  const st=$('cbtn').dataset.st,C=ccfCalc(),b=$('cbtn');
+  const T={idle:['タップで測定開始','','最初の胸骨圧迫と同時にタップ'],end:['測定終了','','「元に戻す」で再開できます'],imp:['取り込みデータを表示中','','この端末で測るには「CCFデータを消去」']};
+  let a=T[st];
+  if(st==='on'||st==='off'){const d=(Date.now()-C.since)/1000;a=st==='on'?['圧迫中',fmtS(d),'中断したらタップ']:['中断中',Math.floor(d)+'秒','再開したらタップ'];b.classList.toggle('warn',st==='off'&&d>=10)}
+  else b.classList.remove('warn');
+  $('cst').textContent=a[0];$('ctm').textContent=a[1];$('csub').textContent=a[2];
+  const q=$('qccf');q.classList.toggle('warn',b.classList.contains('warn'));
+  $('qst').textContent={idle:'CCF 測定開始',on:'圧迫中',off:'中断中',end:'CCF 測定終了',imp:'CCF 取り込み済み'}[st];
+  $('qtm').textContent=a[1];
+  $('qcv').textContent=st==='idle'?'胸骨圧迫と同時にタップ':'CCF '+pct(C&&C.ccf);
+  $('cv').textContent=pct(C&&C.ccf);$('cv').style.color=C&&C.ccf!=null?ccol(C.ccf):'';
+  $('ctot').textContent=C?fmtS(C.B-C.A):'0:00';$('cn').textContent=C?C.pauses.length:0;$('cmax').textContent=C&&C.maxP?Math.round(C.maxP)+'秒':'-';
+}
+setInterval(()=>{const v=document.body.dataset.v;if(v==='ccf'||v==='rec')ccfLive();if(vRec)vLive()},250);
+$('cbtn').addEventListener('click',ccfTap);$('qccf').addEventListener('click',ccfTap);
+function ccfTap(){
+  const st=ccfState(),now=Date.now();
+  if(st==='imp'||st==='end')return;
+  if(now-cLast<400)return;cLast=now;
+  push();
+  if(st==='idle')S.ccf={ev:[],end:null,src:'local',off:0};
+  const on=st!=='on';S.ccf.ev.push({t:now,on});save();renderCCF();
+  if(navigator.vibrate)navigator.vibrate(on?40:[30,60,30]);
+  msg(st==='idle'?'CCF測定を開始しました '+clkMs(now):(on?'圧迫再開 ':'中断 ')+clkMs(now));
+}
+const END_LBL={cend:'測定終了',qend:'CCF<br>測定終了'};
+function ccfEnd(e){
+  const b=e.currentTarget,id=b.id;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.innerHTML='本当に<br>終了?';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('arm');b.innerHTML=END_LBL[id]},3000);return}
+  clearTimeout(b._t);b.classList.remove('arm');b.innerHTML=END_LBL[id];
+  const st=ccfState();if(st!=='on'&&st!=='off')return;
+  push();S.ccf.end=Date.now();save();render();msg('CCF測定を終了しました（CCF '+pct(ccfCalc().ccf)+'）');
+}
+$('cend').addEventListener('click',ccfEnd);$('qend').addEventListener('click',ccfEnd);
+$('cdel').addEventListener('click',()=>{
+  const b=$('cdel');
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に消去?';cDelArm=setTimeout(()=>{b.classList.remove('arm');b.textContent='CCFデータを消去'},3000);return}
+  clearTimeout(cDelArm);b.classList.remove('arm');b.textContent='CCFデータを消去';
+  push();S.ccf=null;save();render();msg('CCFデータを消去しました（元に戻す可）');
+});
+const shiftOff=v=>{if(!S.ccf)return;push();S.ccf.off=v===0?0:(S.ccf.off||0)+v;save();render();msg('時刻補正 '+(S.ccf.off>0?'+':'')+S.ccf.off+'秒')};
+$('cm1').addEventListener('click',()=>shiftOff(-1));$('cp1').addEventListener('click',()=>shiftOff(1));$('c0').addEventListener('click',()=>shiftOff(0));
+function ccfPack(){const c=S.ccf;return JSON.stringify({app:'ems-tl-ccf',v:1,date:dayMs(c.ev[0].t),no:S.no||'',end:c.end,ev:c.ev.map(e=>[e.t,e.on?1:0])})}
+function ccfReady(){
+  if(!S.ccf||!S.ccf.ev||!S.ccf.ev.length){msg('CCFの記録がありません');return false}
+  if(!S.ccf.end){msg('先に「測定終了」を押してください');return false}
+  return true;
+}
+$('cshare').addEventListener('click',async()=>{
+  if(!ccfReady())return;
+  const d=new Date(S.ccf.ev[0].t),name='CCF_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+'.txt';
+  const file=new File([ccfPack()],name,{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});msg('送りました。受け取った端末の「ファイルから取り込む」で読み込んでください');return}
+    catch(e){if(e&&e.name==='AbortError'){msg('キャンセルしました');return}}
+  }
+  const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  msg('CCFデータを保存しました（'+name+'）');
+});
+$('ccopy').addEventListener('click',async()=>{
+  if(!ccfReady())return;
+  try{await navigator.clipboard.writeText(ccfPack());msg('コードをコピーしました。LINEなどで送り、相手の端末で貼り付けてください')}
+  catch(e){$('ctxt').value=ccfPack();$('ctxt').closest('details').open=true;$('ctxt').select();msg('自動コピーできないため、下の欄の文字をコピーしてください')}
+});
+function ccfImport(txt){
+  let o;
+  try{const i=txt.indexOf('{'),j=txt.lastIndexOf('}');o=JSON.parse(txt.slice(i,j+1));if(o.app!=='ems-tl-ccf'||!Array.isArray(o.ev)||!o.ev.length)throw 0}
+  catch(e){msg('CCFデータとして読み込めませんでした');return}
+  const ev=o.ev.map(x=>({t:+x[0],on:!!x[1]})).filter(e=>isFinite(e.t)).sort((a,b)=>a.t-b.t);
+  if(!ev.length){msg('CCFデータが空です');return}
+  if(S.ccf&&S.ccf.ev&&S.ccf.ev.length&&!confirm('いまのCCFデータを、取り込むデータで置き換えますか？'))return;
+  push();S.ccf={ev,end:+o.end||ev[ev.length-1].t,src:'import',off:0,no:String(o.no||'').slice(0,60)};save();render();
+  msg('CCFデータを取り込みました（'+clkMs(ev[0].t)+'〜、CCF '+pct(ccfCalc().ccf)+'）。「表」タブで確認できます');
+}
+$('cimp').addEventListener('click',()=>$('cfile').click());
+$('cfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(f)ccfImport(await f.text())});
+$('cpaste').addEventListener('click',()=>{const v=$('ctxt').value;if(!v.trim()){msg('コードを貼り付けてください');return}ccfImport(v);$('ctxt').value=''});
+
+// ---- 録画（録画専用端末） ----
+let G=null,vStream=null,vRec=null,vCurRec=null,vFacing='environment',vDevId=null,vArm=0,vFile=null,vURL='',vDraw=false,vCapTracks=[];
+let vOri='land';try{vOri=localStorage.getItem(K+'-vori')==='port'?'port':'land'}catch(e){}
+const mb=n=>n>=1e9?(n/1e9).toFixed(2)+'GB':(n<1e7?(n/1e6).toFixed(1):Math.round(n/1e6))+'MB';
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+let vdbP=null;
+function vDB(){return vdbP||(vdbP=new Promise((res,rej)=>{const r=indexedDB.open('ems-video',2);
+  r.onupgradeneeded=()=>{const d=r.result,has=n=>d.objectStoreNames.contains(n);
+    if(!has('recs'))d.createObjectStore('recs',{keyPath:'id'});if(!has('chunks'))d.createObjectStore('chunks',{autoIncrement:true}).createIndex('rec','rec');if(!has('kv'))d.createObjectStore('kv')};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>{vdbP=null;rej(r.error)}}))}
+const store=async(n,m)=>(await vDB()).transaction(n,m).objectStore(n);
+const recPut=async r=>rq((await store('recs','readwrite')).put(Object.assign({},r)));
+const chunkAdd=async(id,i,blob)=>rq((await store('chunks','readwrite')).add({rec:id,i,blob}));
+const recList=async()=>(await rq((await store('recs','readonly')).getAll())).sort((a,b)=>b.start-a.start);
+async function recBlob(r){const L=await rq((await store('chunks','readonly')).index('rec').getAll(r.id));L.sort((a,b)=>a.i-b.i);return new Blob(L.map(x=>x.blob),{type:r.mime.split(';')[0]})}
+async function recDel(id){const d=await vDB(),t=d.transaction(['recs','chunks'],'readwrite');t.objectStore('recs').delete(id);
+  const cur=t.objectStore('chunks').index('rec').openKeyCursor(IDBKeyRange.only(id));cur.onsuccess=()=>{const c=cur.result;if(c){t.objectStore('chunks').delete(c.primaryKey);c.continue()}};
+  return new Promise((res,rej)=>{t.oncomplete=res;t.onerror=()=>rej(t.error)})}
+const vName=r=>{const d=new Date(r.start);return '救急動画_'+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+'_'+String(d.getMilliseconds()).padStart(3,'0')+(/webm/.test(r.mime)?'.webm':'.mp4')};
+function pickMime(){if(!window.MediaRecorder||!MediaRecorder.isTypeSupported)return '';return ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(m=>MediaRecorder.isTypeSupported(m))||''}
+// ---- 保存先フォルダ（Windows・パソコンのChrome/Edge） ----
+let vDir=null;
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(K+k);return v===null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(K+k,v)}catch(e){}};
+const safeN=t=>String(t||'').replace(/[^\p{L}\p{N}_-]/gu,'');
+const caseDir=(date,no)=>(date||today()).replace(/-/g,'')+(no?'_'+safeN(no):'');
+async function dirLoad(){if(!window.showDirectoryPicker)return;try{vDir=await rq((await store('kv','readonly')).get('dir'))||null}catch(e){vDir=null}renderDir()}
+async function dirPick(){
+  try{const h=await showDirectoryPicker({id:'ems-save',mode:'readwrite'});await rq((await store('kv','readwrite')).put(h,'dir'));vDir=h;renderDir();msg('保存先を「'+h.name+'」にしました')}
+  catch(e){if(!e||e.name!=='AbortError')msg('フォルダを選べませんでした')}
+}
+async function dirReady(ask){
+  if(!vDir)return null;let p='denied';
+  try{p=await vDir.queryPermission({mode:'readwrite'});if(p!=='granted'&&ask)p=await vDir.requestPermission({mode:'readwrite'})}catch(e){}
+  return p==='granted'?vDir:null;
+}
+// 保存できたら保存先の表示名を返す。許可がない・保存先なしは null
+async function dirSave(blob,name,folder,ask){
+  const d=await dirReady(ask);if(!d)return null;
+  let t=d;if(folder&&lsGet('-vsub','1')==='1')t=await d.getDirectoryHandle(folder,{create:true});
+  const fh=await t.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();
+  return (t===d?d.name:d.name+'\\'+t.name)+'\\'+name;
+}
+function renderDir(){
+  const ok=!!window.showDirectoryPicker;$('vdirbox').style.display=ok?'block':'none';if(!ok)return;
+  $('vdirn').textContent=vDir?'保存先：'+vDir.name:'保存先は未設定です（未設定のときは「ダウンロード」フォルダに保存されます）';
+  $('vdirx').disabled=!vDir;$('vauto').checked=lsGet('-vauto','1')==='1';$('vsub').checked=lsGet('-vsub','1')==='1';
+  $('cxpn').textContent=vDir?'保存先フォルダ：'+vDir.name+(lsGet('-vsub','1')==='1'?'\\'+caseDir(S.date,S.no):''):'';
+}
+$('vdir').addEventListener('click',dirPick);
+$('vdirx').addEventListener('click',async()=>{try{await rq((await store('kv','readwrite')).delete('dir'))}catch(e){}vDir=null;renderDir();vListRender();msg('保存先フォルダを解除しました')});
+$('vauto').addEventListener('change',e=>lsSet('-vauto',e.target.checked?'1':'0'));
+$('vsub').addEventListener('change',e=>{lsSet('-vsub',e.target.checked?'1':'0');renderDir()});
+async function recToDir(r,ask){
+  try{const blob=await recBlob(r),path=await dirSave(blob,vName(r),caseDir(dayMs(r.start),r.no),ask);
+    if(!path)return false;r.saved=path;await recPut(r);vListRender();msg('フォルダに保存しました：'+path);return true}
+  catch(e){msg('フォルダに保存できませんでした（'+(e&&e.name||'エラー')+'）');return false}
+}
+async function camOn(){
+  if(vStream)return true;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg('この端末のブラウザではカメラを使えません');return false}
+  const vc=Object.assign(vDevId?{deviceId:{exact:vDevId}}:{facingMode:vFacing},{width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}});
+  try{vStream=await navigator.mediaDevices.getUserMedia({video:vc,audio:{echoCancellation:true,noiseSuppression:true}})}
+  catch(e){if(vDevId){vDevId=null;return camOn()}vStream=null;msg('カメラ・マイクを使えません。ブラウザの設定でカメラとマイクを許可してください');renderVid();return false}
+  $('vpv').srcObject=vStream;$('vpv').play().catch(()=>{});if(!vDraw){vDraw=true;requestAnimationFrame(vDrawLoop)}
+  const vt=vStream.getVideoTracks()[0];$('vcamname').textContent=vt&&vt.label?'使用中のカメラ：'+vt.label:'';
+  vStream.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(vRec)recStop('カメラが止まったため録画を終了しました')}));
+  renderVid();return true;
+}
+const vDims=()=>vOri==='port'?[720,1280]:[1280,720];
+function vDrawLoop(){
+  if(!vStream){vDraw=false;return}
+  const c=$('vcv'),[W,H]=vDims(),v=$('vpv');if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(v.videoWidth){const k=Math.min(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;g.drawImage(v,(W-w)/2,(H-h)/2,w,h)}
+  const d=new Date(),t=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  g.font='bold 30px sans-serif';const tw=g.measureText(t).width;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(W-tw-28,H-52,tw+20,42);g.fillStyle='#fff';g.fillText(t,W-tw-18,H-20);
+  requestAnimationFrame(vDrawLoop);
+}
+function setOri(o){if(vRec)return;vOri=o;try{localStorage.setItem(K+'-vori',o)}catch(e){}renderVid()}
+$('vo-land').addEventListener('click',()=>setOri('land'));$('vo-port').addEventListener('click',()=>setOri('port'));
+const camList=async()=>(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&!/(^|[^a-z])ir([^a-z]|$)|赤外線|infrared/i.test(d.label));
+async function flipCam(){
+  if(vRec)return;
+  const t=vStream&&vStream.getVideoTracks()[0],prev=t?t.getSettings().deviceId:null;
+  if(!vDevId){
+    vFacing=vFacing==='environment'?'user':'environment';camOff();await camOn();
+    const n=vStream&&vStream.getVideoTracks()[0],now=n?n.getSettings().deviceId:null;
+    if(!prev||now!==prev)return;
+  }
+  // 前後の指定が効かない端末（Windowsなど）：カメラを順番に切り替える
+  let cams=[];try{cams=await camList()}catch(e){}
+  if(cams.length<2){msg('この端末ではほかのカメラが見つかりません');return}
+  const cur=(vStream&&vStream.getVideoTracks()[0].getSettings().deviceId)||prev,i=cams.findIndex(c=>c.deviceId===cur);
+  vDevId=cams[(i+1)%cams.length].deviceId;camOff();await camOn();
+}
+function camOff(){if(vRec)return;if(vStream){vStream.getTracks().forEach(t=>t.stop());vStream=null;$('vpv').srcObject=null}renderVid()}
+async function recStart(){
+  if(!window.MediaRecorder){msg('この端末のブラウザは録画に対応していません');return}
+  if(!await camOn())return;
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  if(vDir&&lsGet('-vauto','1')==='1')await dirReady(true);
+  const c=$('vcv'),[W,H]=vDims();if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  let src=vStream;
+  if(c.captureStream){const cs=c.captureStream(30);vCapTracks=cs.getVideoTracks();src=new MediaStream([...vCapTracks,...vStream.getAudioTracks()])}
+  const mime=pickMime();let r;
+  try{r=new MediaRecorder(src,Object.assign(mime?{mimeType:mime}:{},{videoBitsPerSecond:1200000,audioBitsPerSecond:64000}))}catch(e){try{r=new MediaRecorder(src)}catch(e2){msg('録画を開始できませんでした');return}}
+  const cur={id:'r'+Date.now(),start:Date.now(),end:0,mime:r.mimeType||mime||'video/mp4',size:0,no:S.no||'',done:false,ori:vOri};let i=0,q=Promise.resolve();
+  vCurRec=cur;
+  r.ondataavailable=e=>{if(!e.data||!e.data.size)return;cur.size+=e.data.size;const k=i++,b=e.data;q=q.then(()=>chunkAdd(cur.id,k,b)).then(()=>recPut(cur)).catch(()=>msg('保存できませんでした。端末の空き容量を確認してください'))};
+  r.onstart=()=>{cur.start=Date.now();q=q.then(()=>recPut(cur));renderVid()};
+  r.onstop=()=>{vCapTracks.forEach(t=>t.stop());vCapTracks=[];cur.end=Date.now();cur.done=true;q=q.then(()=>recPut(cur)).then(()=>vListRender()).then(async()=>{if(vDir&&lsGet('-vauto','1')==='1'&&!await recToDir(cur,false))msg('自動保存できませんでした。一覧の「フォルダに保存」を押してください')});vRec=null;vCurRec=null;wake();renderVid();if(document.body.dataset.v!=='vid')camOff()};
+  r.onerror=()=>{msg('録画中にエラーが起きました');try{r.stop()}catch(e){}};
+  vRec=r;r.start(4000);wake();renderVid();msg('録画を開始しました');
+}
+function recStop(m){if(vRec&&vRec.state!=='inactive')vRec.stop();if(m)msg(m)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&vRec)recStop('画面が切り替わったため録画を止めました（そこまでは保存済み）')});
+addEventListener('pagehide',()=>{if(vRec)recStop()});
+function vLive(){
+  if(!vRec||!vCurRec)return;const d=(Date.now()-vCurRec.start)/1000;
+  $('vbadge').textContent='● REC '+fmtS(d);
+  if(!$('vrec').classList.contains('arm'))$('vrec').textContent='録画中 '+fmtS(d)+'（'+mb(vCurRec.size)+'）停止は2回タップ';
+}
+async function renderVid(){
+  const b=$('vrec');b.classList.toggle('on',!!vRec);if(!vRec&&!b.classList.contains('arm'))b.textContent='● 録画開始';
+  $('vbadge').style.display=vRec?'block':'none';$('voff').style.display=vStream?'none':'flex';
+  $('vcam').textContent=vStream?'カメラを止める':'カメラを起動';$('vcam').disabled=$('vflip').disabled=!!vRec;
+  ['land','port'].forEach(o=>{const x=$('vo-'+o);x.setAttribute('aria-pressed',vOri===o);x.disabled=!!vRec});$('vbox').classList.toggle('port',vOri==='port');
+  if(!vStream)$('vcamname').textContent='';
+  let t=vRec?'録画中は画面を消さないでください。':'';
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();if(e.quota)t+=(t?'　':'')+'保存できる容量の目安：残り '+mb(Math.max(0,e.quota-e.usage))+'（約'+Math.floor(Math.max(0,e.quota-e.usage)/1e7)+'分）'}}catch(e){}
+  $('vinfo').textContent=t;
+}
+async function vListRender(){
+  let L=[];try{L=await recList()}catch(e){$('vlist').innerHTML='<p class="empty">録画の保存領域を開けませんでした</p>';return}
+  L=L.filter(r=>!vCurRec||r.id!==vCurRec.id);
+  $('vlist').innerHTML=L.length?L.map(r=>'<div class="vitem"><div><b>'+clkMs(r.start)+'〜'+(r.end?clkMs(r.end):'（途中で中断）')+'</b>　'+dayMs(r.start)+'<br><small>'+(r.ori==='port'?'縦　':(r.ori?'横　':''))+(r.end?fmtS((r.end-r.start)/1000)+'　':'')+mb(r.size)+(r.no?'　事案 '+esc(r.no):'')+(r.saved?'<br>保存済み：'+esc(r.saved):'')+'</small></div>'+(vDir?'<button data-a="dir" data-id="'+r.id+'">フォルダに保存</button>':'')+'<button data-a="send" data-id="'+r.id+'">保存・送る</button><button data-a="del" data-id="'+r.id+'">削除</button></div>').join(''):'<p class="empty">この端末の録画はありません</p>';
+}
+$('vcam').addEventListener('click',()=>{vStream?camOff():camOn()});
+$('vflip').addEventListener('click',flipCam);
+$('vrec').addEventListener('click',()=>{
+  const b=$('vrec');
+  if(!vRec){recStart();return}
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='もう一度タップで録画停止';clearTimeout(vArm);vArm=setTimeout(()=>{b.classList.remove('arm');vLive()},3000);return}
+  clearTimeout(vArm);b.classList.remove('arm');recStop('録画を停止しました。「保存・送る」で保存してください');
+});
+$('vlist').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.dataset.id;
+  const r=(await recList()).find(x=>x.id===id);if(!r)return;
+  if(b.dataset.a==='dir'){await recToDir(r,true);return}
+  if(b.dataset.a==='del'){
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='本当に削除?';setTimeout(()=>{b.classList.remove('arm');b.textContent='削除'},3000);return}
+    await recDel(id);vListRender();renderVid();msg('録画を削除しました');return;
+  }
+  msg('動画を準備中…');
+  try{
+    const blob=await recBlob(r),file=new File([blob],vName(r),{type:blob.type});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file]});msg('「ビデオを保存」「ファイルに保存」やAirDropなどを選んでください');return}
+      catch(x){if(x&&x.name==='AbortError'){msg('キャンセルしました');return}}
+    }
+    const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+    msg('動画を保存しました（'+file.name+'）');
+  }catch(x){msg('動画を書き出せませんでした')}
+});
+(async()=>{try{const L=await recList();for(const r of L)if(!r.done){r.done=true;await recPut(r)}}catch(e){}dirLoad()})();
+
+// ---- 表タブで動画を重ねて見る ----
+function vS0(){return S.vid&&isFinite(S.vid.sod)?relN(S.vid.sod):null}
+const fixDur=v=>new Promise(res=>{
+  if(isFinite(v.duration)&&v.duration>0)return res(v.duration);
+  let done=false;const fin=()=>{if(done)return;done=true;v.removeEventListener('durationchange',h);const d=isFinite(v.duration)?v.duration:0;try{v.currentTime=0}catch(e){}res(d)};
+  const h=()=>{if(isFinite(v.duration))fin()};v.addEventListener('durationchange',h);try{v.currentTime=1e101}catch(e){}setTimeout(fin,4000)});
+function vLoad(f){
+  if(vURL)URL.revokeObjectURL(vURL);vFile=f;vURL=URL.createObjectURL(f);const v=$('vplay');v.src=vURL;
+  v.onloadedmetadata=async()=>{
+    v.onloadedmetadata=null;const d=await fixDur(v);
+    const m=f.name.match(/(\d{8})[_-](\d{6})(?:[_-](\d{3}))?/);let sod,guess=false;
+    if(m){const t=m[2];sod=+t.slice(0,2)*3600+(+t.slice(2,4))*60+(+t.slice(4,6))+(m[3]?+m[3]/1000:0)}
+    else{sod=sodMs(f.lastModified)-d;guess=true}
+    if(S.vid&&S.vid.name===f.name){S.vid.dur=d;save()}
+    else{push();S.vid={name:f.name,sod:((sod%86400)+86400)%86400,dur:d,guess};save()}
+    render();
+    msg(S.vid.guess?'ファイル名に時刻がないため、開始時刻をファイルの日時から推定しました。ずれていたら直してください':'動画を重ねました。グラフをタップするとその時刻へ移動します');
+  };
+  v.onerror=()=>msg('この動画はこの端末では再生できません');
+}
+function vCurUpd(){
+  const c=document.getElementById('vcur'),v=$('vplay'),s0=vS0();
+  if(!c)return;if(!vFile||s0===null||!G){c.style.display='none';return}
+  const s=s0+(v.currentTime||0),x=(s/60-G.m0)*G.ppm;c.style.display='block';c.style.left=x+'px';$('vnow').textContent=clk(s);
+  if(!v.paused){const gs=document.querySelector('#gw .gs');if(gs&&(x<gs.scrollLeft+10||x>gs.scrollLeft+gs.clientWidth-30))gs.scrollLeft=Math.max(0,x-gs.clientWidth/3)}
+}
+function vSeek(s){
+  const v=$('vplay'),s0=vS0();if(!vFile||s0===null)return;
+  const t=s-s0;if(t<0||(v.duration&&t>v.duration)){msg('その時刻（'+clk(s)+'）は動画の範囲外です');return}
+  v.currentTime=t;vCurUpd();$('vwrap').scrollIntoView({block:'nearest'});
+}
+function vLoop(){vCurUpd();if(!$('vplay').paused)requestAnimationFrame(vLoop)}
+$('vplay').addEventListener('play',()=>requestAnimationFrame(vLoop));
+$('vplay').addEventListener('seeked',vCurUpd);$('vplay').addEventListener('timeupdate',vCurUpd);
+$('gw').addEventListener('click',e=>{const gc=e.target.closest('.gc');if(!gc||!vFile||!G)return;vSeek((e.clientX-gc.getBoundingClientRect().left)/G.ppm*60+G.m0*60)});
+$('ccfv').addEventListener('click',e=>{const tr=e.target.closest('tr[data-s]');if(tr&&vFile)vSeek(+tr.dataset.s-5)});
+$('vopen').addEventListener('click',()=>$('vfile').click());
+$('vfile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)vLoad(f)});
+$('vclose').addEventListener('click',()=>{push();S.vid=null;save();if(vURL)URL.revokeObjectURL(vURL);vFile=null;vURL='';$('vplay').removeAttribute('src');$('vplay').load();render();msg('動画を外しました（元に戻す可）')});
+const vShift=d=>{if(!S.vid)return;push();S.vid.sod=((S.vid.sod+d)%86400+86400)%86400;S.vid.guess=false;save();render()};
+$('vm1').addEventListener('click',()=>vShift(-1));$('vp1').addEventListener('click',()=>vShift(1));
+$('vst').addEventListener('change',e=>{if(!S.vid)return;const v=parse(e.target.value);if(!v){msg('時刻の形式が正しくありません（例：100300 / 10:03:00）');renderVidView();return}push();S.vid.sod=sec(v)+(S.vid.sod%1);S.vid.guess=false;save();render()});
+function renderVidView(){
+  const has=!!S.vid;$('vset').style.display=has?'flex':'none';$('vclose').style.display=has?'':'none';$('vwrap').style.display=vFile&&has?'block':'none';
+  $('vopen').textContent=has&&!vFile?'動画ファイルを開く（'+S.vid.name+'）':(vFile?'別の動画を開く':'動画を開いて重ねる');
+  if(has){const t=Math.floor(S.vid.sod);$('vst').value=pad(Math.floor(t/3600))+':'+pad(Math.floor(t%3600/60))+':'+pad(t%60);
+    $('vname').textContent=(vFile?'':'※ 再生するには動画ファイルを開いてください　')+(S.vid.guess?'※ 開始時刻は推定です　':'')+'長さ '+fmtS(S.vid.dur||0);}
+}
+// ---- 事案データの書き出し（PC振り返りアプリ用） ----
+function casePack(){
+  const c=S.ccf&&S.ccf.ev&&S.ccf.ev.length?{ev:S.ccf.ev.map(e=>[e.t,e.on?1:0]),end:S.ccf.end||null,off:S.ccf.off||0,src:S.ccf.src||'local'}:null;
+  return JSON.stringify({app:'ems-tl-case',v:1,appVersion:APP_VERSION,exported:Date.now(),date:S.date||'',no:S.no||'',
+    rows:S.rows.map(r=>({n:r.n,t:r.t||''})),ccf:c,vid:S.vid?{name:S.vid.name,sod:S.vid.sod,dur:S.vid.dur||0}:null},null,1);
+}
+$('cxp').addEventListener('click',async()=>{
+  if(!S.rows.length&&!(S.ccf&&S.ccf.ev&&S.ccf.ev.length)){msg('書き出す記録がありません');return}
+  const name='救急事案_'+(S.date||today()).replace(/-/g,'')+(S.no?'_'+S.no.replace(/[^\p{L}\p{N}_-]/gu,''):'')+'.json';
+  const file=new File([casePack()],name,{type:'application/json'});
+  if(vDir){try{const p=await dirSave(file,name,caseDir(S.date,S.no),true);if(p){msg('フォルダに保存しました：'+p);return}}catch(e){msg('フォルダに保存できなかったため、ダウンロードします')}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]});msg('「ドライブ」などを選んで保存してください');return}
+    catch(e){if(e&&e.name==='AbortError'){msg('キャンセルしました');return}}
+  }
+  const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+  msg('事案データを保存しました（'+name+'）');
+});
 function setView(v){
   document.body.dataset.v=v;
-  $('tab-rec').setAttribute('aria-selected',v==='rec');$('tab-view').setAttribute('aria-selected',v==='view');
+  ['rec','ccf','vid','view'].forEach(k=>$('tab-'+k).setAttribute('aria-selected',v===k));
+  if(v!=='vid')camOff();else{renderVid();vListRender()}
+  document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
   try{localStorage.setItem(K+'-tab',v)}catch(e){}
   scrollTo(0,0);
   if(v==='view')drawChart(sorted());
 }
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
 let tab0='rec';try{tab0=localStorage.getItem(K+'-tab')||'rec'}catch(e){}
-setView(tab0==='view'?'view':'rec');
+setView(['view','ccf','vid'].includes(tab0)?tab0:'rec');
 
 $('grid').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -326,7 +866,10 @@ $('clr').addEventListener('click',()=>{
 
 function tsv(){
   return ['救急活動タイムライン','日付\t'+(S.date||'')+'\t事案番号\t'+(S.no||''),'',['No','項目','時刻',$('elh').textContent].join('\t')]
-    .concat(sorted().map((x,i)=>[i+1,x.label,x.r.t,x.el].join('\t'))).join('\n');
+    .concat(sorted().map((x,i)=>[i+1,x.label,x.r.t,x.el].join('\t')))
+    .concat((()=>{const M=model(sorted()),C=M&&M.C;if(!C)return [];
+      return ['','CCF\t'+pct(C.ccf)+'\t中断\t'+C.pauses.length+'回\t最長\t'+secTxt(C.maxP),'','No\t中断開始\t秒数\t前後の活動']
+        .concat(C.pauses.map((p,i)=>[i+1,clk(p.a),Math.round(p.d*10)/10,pauseCtx(p,M.pts)].join('\t')))})()).join('\n');
 }
 async function buildXlsx(){
   const wb=new ExcelJS.Workbook();
@@ -355,7 +898,32 @@ async function buildXlsx(){
     r.getCell(3).numFmt='hh:mm:ss';r.getCell(3).font={name:F,size:12,bold:true};r.getCell(3).alignment={vertical:'middle',horizontal:'center'};
     r.getCell(4).font={name:F,size:11,color:{argb:'FF666666'}};r.getCell(4).alignment={vertical:'middle',horizontal:'right'};
   });
+  xlCCF(wb,model(sorted()));
   return wb.xlsx.writeBuffer();
+}
+function xlCCF(wb,M){
+  const C=M&&M.C;if(!C)return;
+  const F='游ゴシック',HB='FF1A56B0',W='FFFFFFFF',argb=h=>'FF'+h.slice(1).toUpperCase(),fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
+  const ws=wb.addWorksheet('CCF',{pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  ws.columns=[{width:22},{width:12},{width:12},{width:10},{width:46}];
+  ws.mergeCells('A1:E1');const t=ws.getCell('A1');t.value='胸骨圧迫比率（CCF）';t.font={name:F,size:14,bold:true,color:{argb:W}};t.fill=fill(HB);t.alignment={vertical:'middle',indent:1};ws.getRow(1).height=28;
+  ws.getCell('A2').value='日付：'+(S.date||'')+'　事案番号：'+(S.no||'');ws.getCell('A2').font={name:F,size:11};
+  let r=4;
+  const head=v=>{const c=ws.getCell(r,1);c.value=v;c.font={name:F,size:12,bold:true,color:{argb:HB}};r++};
+  const th=v=>{const row=ws.getRow(r);row.values=v;row.eachCell(c=>{c.font={name:F,size:10,bold:true,color:{argb:W}};c.fill=fill(HB)});r++};
+  const bd={bottom:{style:'thin',color:{argb:'FFD9D9D9'}}};
+  const row=(v,f)=>{const x=ws.getRow(r);x.values=v;x.eachCell({includeEmpty:true},(c,i)=>{if(i>v.length)return;c.font={name:F,size:11,bold:!!f};c.border=bd;c.alignment={vertical:'middle',wrapText:i===5}});r++;return x};
+  head('集計');
+  const c=S.ccf;
+  [['CCF',pct(C.ccf)],['測定開始',clk(C.A)],['測定終了',clk(C.B)+(C.live?'（測定中）':'')],['測定時間',fmtS(C.B-C.A)],['圧迫時間',fmtS(C.tOn)],['中断時間',fmtS(C.tOff)],['除外時間（ROSC〜CPA）',fmtS(C.tEx)],['中断回数',C.pauses.length+'回'],['うち10秒以上',C.n10+'回'],['最長中断',secTxt(C.maxP)],['データ',c.src==='import'?'別の端末から取り込み':'この端末で測定'],['時刻補正',(c.off||0)+'秒']]
+    .forEach(([k,v],i)=>{const x=row([k,v]);x.getCell(1).font={name:F,size:10,color:{argb:'FF666666'}};if(i===0){x.getCell(2).font={name:F,size:14,bold:true,color:{argb:C.ccf!=null?argb(ccol(C.ccf)):'FF000000'}}}});
+  r++;head('1分ごとのCCF（測定開始から）');th(['区間','開始','終了','CCF']);
+  C.bins.forEach(q=>{const x=row([q.k+'分目',clk(q.a),clk(q.b),Math.round(q.v*100)+'%']);const cc=x.getCell(4);cc.fill=fill(argb(ccol(q.v)));cc.font={name:F,size:11,bold:true,color:{argb:W}};cc.alignment={horizontal:'center'}});
+  r++;head('胸骨圧迫の中断（前後の活動＝中断開始15秒前〜再開5秒後）');th(['No','開始','終了','秒数','前後の活動']);
+  C.pauses.forEach((p,i)=>{const x=row([i+1,clk(p.a),clk(p.b),Math.round(p.d*10)/10,pauseCtx(p,M.pts)],p.d>=10);if(p.d>=10)for(let k=1;k<=5;k++)x.getCell(k).fill=fill('FFFDECEA');x.getCell(4).numFmt='0.0'});
+  r++;head('タップの記録（補正後の時刻）');th(['No','時刻','操作']);
+  c.ev.forEach((e,i)=>row([i+1,clk(C.toS(e.t)),i===0?'測定開始・圧迫開始':(e.on?'圧迫再開':'中断')]));
+  if(c.end)row([c.ev.length+1,clk(C.toS(c.end)),'測定終了']);
 }
 function xlChart(wb,L){
   const M=model(L),F='游ゴシック',W='FFFFFFFF',G='FF666666',LG='FFD9D9D9';
@@ -382,12 +950,24 @@ function xlChart(wb,L){
   lab(7,'活動の流れ',30);
   M.segs.forEach(q=>{const a=col(q.a),b=Math.max(a,col(q.b)-1);for(let c=a;c<=b;c++)ws.getCell(7,c).fill=fill(argb(PH[q.n]||'#1a56b0'));
     if(b-a>=4){const c=ws.getCell(7,a);c.value=SN(q.n)+'→'+SN(q.to)+' '+fmtS(q.b-q.a);c.font={name:F,size:8,bold:true,color:{argb:LIGHT.has(q.n)?'FF0B1F44':W}};c.alignment={vertical:'middle'}}});
-  M.ivs.forEach((v,i)=>{const r=8+i;lab(r,v.name+'　'+(v.ok?fmtD(v.b-v.a):'未記録'),24);
+  let r0=8;const C=M.C;
+  if(C){
+    const ov=(l,a,b)=>l.reduce((s,[x,y])=>s+Math.max(0,Math.min(y,b)-Math.max(x,a)),0);
+    lab(8,'胸骨圧迫　CCF '+pct(C.ccf),24);
+    for(let cc=C0;cc<=last;cc++){const a=(M.m0+(cc-C0)/RZ)*60,b=a+60/RZ,o=ov(C.on,a,b),p=ov(C.off,a,b),x=ov(C.ex,a,b);
+      if(o+p+x<=0)continue;const lp=C.pauses.some(q=>q.d>=10&&Math.min(q.b,b)>Math.max(q.a,a));
+      ws.getCell(8,cc).fill=fill(argb(x>o+p?CX:(p<=.5?CG:(lp?CR:CA))))}
+    lab(9,'CCF（1分毎）',24);
+    C.bins.forEach(q=>{const a=col(q.a),b=Math.max(a,col(q.b)-1);for(let cc=a;cc<=b;cc++)ws.getCell(9,cc).fill=fill(argb(ccol(q.v)));
+      const cell=ws.getCell(9,a);cell.value=String(Math.round(q.v*100));cell.font={name:F,size:7,bold:true,color:{argb:W}};cell.alignment={vertical:'middle'}});
+    r0=10;
+  }
+  M.ivs.forEach((v,i)=>{const r=r0+i;lab(r,v.name+'　'+(v.ok?fmtD(v.b-v.a):'未記録'),24);
     if(v.ok){const a=col(v.a),b=Math.max(a,col(v.b)-1);for(let c=a;c<=b;c++)ws.getCell(r,c).fill=fill(v.ec?'FFC62828':'FF1A56B0');
       const tc=ws.getCell(r,b+1);if(b+1<=last){tc.value=fmtD(v.b-v.a);tc.font={name:F,size:9,bold:true};tc.alignment={vertical:'middle'}}}});
-  const end=8+M.ivs.length-1;
+  const end=r0+M.ivs.length-1;
   const c=n=>S.rows.filter(r=>r.n===n).length;
-  ws.getCell(end+2,1).value='除細動 '+c('除細動')+'回　アドレナリン '+c('アドレナリン投与')+'回　ROSC '+c('ROSC')+'回';ws.getCell(end+2,1).font={name:F,size:10,bold:true};
+  ws.getCell(end+2,1).value='除細動 '+c('除細動')+'回　アドレナリン '+c('アドレナリン投与')+'回　ROSC '+c('ROSC')+'回'+(C?'　CCF '+pct(C.ccf)+'（中断 '+C.pauses.length+'回、最長 '+Math.round(C.maxP)+'秒）':'');ws.getCell(end+2,1).font={name:F,size:10,bold:true};
   for(let r=4;r<=end;r++)for(let cc=1;cc<=last;cc++){
     if(r===5||r===6)continue;
     const bd={bottom:{style:'thin',color:{argb:LG}}};
@@ -404,6 +984,7 @@ $('xl').addEventListener('click',async()=>{
     const buf=await buildXlsx();
     const type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     const file=new File([buf],name,{type});
+    if(vDir){try{const p=await dirSave(file,name,caseDir(S.date,S.no),true);if(p){msg('Excelをフォルダに保存しました：'+p);return}}catch(e){}}
     if(isIOS&&navigator.canShare&&navigator.canShare({files:[file]})){
       try{await navigator.share({files:[file]});msg('「ファイルに保存」などを選んで保存してください')}
       catch(e){if(e&&e.name==='AbortError')msg('保存をキャンセルしました');else throw e}
@@ -423,7 +1004,7 @@ async function copyFallback(){
 function tick(){$('clock').textContent=nowStr()}
 tick();setInterval(tick,1000);
 render();
-const APP_VERSION='v6';
+const APP_VERSION='v16';
 $('ver').textContent='アプリの版：'+APP_VERSION;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{}));
 }
