@@ -1,14 +1,16 @@
 // 救急活動タイムライン：オフライン用。
 // ファイルを更新したら VERSION の数字を上げてください（index.html の APP_VERSION も同じ値に）。
-const VERSION = 'v16';
+const VERSION = 'v17';
 const CACHE = 'ems-tl-' + VERSION;
-const FILES = ['./', 'index.html', 'exceljs.min.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
+// 必須のファイル（1つでも取れなければ更新しない）と、なくても動くファイル（アイコン）
+const FILES = ['./', 'index.html', 'exceljs.min.js'];
+const OPTIONAL = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   // cache:'reload' でブラウザの一時保存を飛ばし、必ずサーバーの最新ファイルを取りに行く
   e.waitUntil(caches.open(CACHE)
-    .then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'}))))
+    .then(c => c.addAll(FILES.map(u => new Request(u, {cache: 'reload'})))
+      .then(() => Promise.all(OPTIONAL.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {})))))
     .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {

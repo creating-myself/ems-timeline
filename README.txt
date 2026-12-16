@@ -6,9 +6,9 @@
   sw.js                 オフラインで動かすための仕組み
   manifest.webmanifest  ホーム画面に追加したときの名前・アイコン
   exceljs.min.js        Excel出力の部品（MIT License：exceljs-LICENSE.txt）
-  icons/                アイコン画像
+  icon-192.png など      アイコン画像（4つ）
   review.html           パソコン用の振り返りアプリ（1ファイルで動きます。動画作成部品 mp4-muxer・webm-muxer：MIT License、mp4-muxer-LICENSE.txt・webm-muxer-LICENSE.txt）
-  ※ フォルダ構成は変えずに、全部まとめて置いてください。
+  ※ フォルダはありません。全部のファイルを同じ場所（リポジトリの一番上）に置いてください。
 
 ■ GitHub Pages に置く手順（無料）
   1. https://github.com でアカウントを作り、ログイン
@@ -16,7 +16,7 @@
      - Repository name：例）ems-timeline
      - Public を選択 →「Create repository」
   3. 「uploading an existing file」をクリックし、
-     このフォルダの中身（index.html など全部と icons フォルダ）をドラッグ
+     このフォルダの中のファイルを全部選んでドラッグ
      →「Commit changes」
   4. リポジトリの「Settings」→ 左の「Pages」
      - Source：Deploy from a branch
@@ -136,4 +136,4 @@
 ■ アプリを更新するとき
   新しい版のファイル一式を、同じ場所に全部アップロードし直してください（版番号は上げてあります）。
   使う人は、通信できる状態でアプリを開き直すと新しい版になります。
-  記録タブの一番下に「アプリの版：v16」のように版が表示されるので、それで確認できます。
+  記録タブの一番下に「アプリの版：v17」のように版が表示されるので、それで確認できます。
